@@ -10,6 +10,7 @@
 library(edgeR)
 library(xlsx)
 library(readxl)
+library(writexl)
 
 ## load the functions -----------------------------------------
 source("Src/DE_functions.R")
@@ -315,3 +316,32 @@ for(name in names(fits)){
   
   print(paste0(date(), ": end GSEA for ", name))
 }
+
+
+# save the DEG in excel files
+for(name in names(fits)){
+  
+  # print the message
+  print(paste0(date(), ": output for ", name))
+  
+  # create the tmp_dir
+  tmp_dir <- create_dir(file.path(out_dir, name))
+  
+  # select the dge_list
+  dge_name <- fits[[name]]
+  
+  # select the toptags
+  dge_DEG <- as.data.frame(topTags(dge_name, n = nrow(dge_name)))
+  
+  # add gene symbol information
+  dge_DEG <- merge(x = dge_DEG, y = mouse_genes, by.x = "GENEID", by.y = "ensembl_gene_id", all.x = T, sort = F)
+  
+  # count the DEG down or up
+  write_xlsx(list("all" = dge_DEG, 
+                   "FDR <= 5%" = dge_DEG[dge_DEG$FDR <= 0.05, ]), 
+              path = file.path(tmp_dir, paste0("DEGs_", name, ".xlsx")))
+
+  
+}
+
+
