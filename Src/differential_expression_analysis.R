@@ -1,0 +1,317 @@
+###### command line to perform the differential expression analysis for the Pds5a mRNAseq dataset based on sorted cells
+# done by Jonathan Seguin, DBM, UKBB
+# Tue Jul  2 11:27:34 2024
+# use of EdgeR for the DEA analysis: https://bioconductor.org/packages/release/bioc/vignettes/edgeR/inst/doc/intro.html
+
+
+# prepare the working environment -----------------------------------------
+
+## load the libraries -----------------------------------------
+library(edgeR)
+library(xlsx)
+library(readxl)
+
+## load the functions -----------------------------------------
+source("Src/DE_functions.R")
+
+# create the ORA analysis function 
+getORA <- function(dge_DEG, tmp_dir, mart, fits){
+  
+  if(nrow(dge_DEG) > 0){
+    id_dge <- dge_DEG %>% select(ID)
+    
+    # perform the ORA
+    EnrichmentTerm_Analysis(common = id_dge$ID, outputDir = tmp_dir, mart = mart)
+    
+    # find the universe
+    universe <- as.data.frame(topTags(fits[[name]], n = nrow(fits[[name]])))  %>% select(ID)
+    
+    # perform the ORA with Universe
+    EnrichmentTerm_Analysis(common = id_dge$ID, outputDir = file.path(tmp_dir, "With_Universe"), mart = mart, universe = universe$ID)
+    
+    
+  } else{
+    print(paste0(date(), "no significant genes for ", name))
+  }
+  
+}
+
+
+# create the GSEA analysis function 
+getGSEA <- function(dge_samples_name, mouse_genes, tmp_dir, name, list_dbs){
+  
+  if(!is.null(dge_samples_name)){
+    if(nrow(dge_samples_name) > 0){
+      
+      # add entrezID information to genes
+      genes_table <- merge(x = dge_samples_name$genes, y = mouse_genes[, 1:2], by.x = "GENEID", by.y = "ensembl_gene_id",sort = F)
+      
+      # change the colnames
+      #colnames(genes_table)[4] = "ENTREZID"
+      
+      # remove the duplicates
+      genes_table = genes_table[!duplicated(genes_table$GENEID), ]
+      genes_table = genes_table[!duplicated(genes_table$ENTREZID), ]
+      
+      # select fits with known genes
+      dge_samples_name_sel = dge_samples_name[rownames(dge_samples_name) %in% genes_table$GENEID, ]
+      
+      # replace genes information
+      dge_samples_name_sel$genes <- merge(x = dge_samples_name_sel$genes, y = genes_table[, c(1,4)], by = "GENEID" ,sort = F)
+      
+      # perform the GO analysis
+      GSEA_GO(fit = dge_samples_name_sel, path = tmp_dir, filename = paste0(name, "GSEA_GO.xlsx"))
+      
+      # perform the KEGG analysis
+      GSEA_KEGG(fit = dge_samples_name_sel, path = tmp_dir, filename = paste0(name, "GSEA_KEGG.xlsx"))
+      
+      # perform the Msig analysis
+      GSEA_hallmark(fit = dge_samples_name_sel, path = tmp_dir, 
+                    filename =  paste0(name, "GSEA_Msig.xlsx"), list_dbs = list_dbs)
+      
+      
+    }
+  } 
+  
+  
+}
+
+
+# perform the GSEA analyses for the custom pathways
+getGSEA_custom <- function(custom_pathways, geneList_GSEA, Dir_custom, name){
+  
+  # perform the GSEA analysis
+  fgseaRes <- fgsea(pathways = custom_pathways, stats = geneList_GSEA,  nPermSimple = 5000)
+  
+  # create the custom GSEA output dir
+  plotDir_GSEA <- create_dir(path = file.path(Dir_custom, name))
+  
+  # plot the enrichment
+  for(enrich in names(custom_pathways)){
+    
+    # define the filename
+    filename <- gsub(pattern = " ", replacement = "_", enrich)
+    filename = paste0("GSEA_", filename, "_", name)
+    
+    # save the enrichment in the pdf
+    saveFigures(fileName = filename, ggplot = plotEnrichment(custom_pathways[[enrich]], geneList_GSEA) + 
+                  labs(title = enrich), dirPlot = plotDir_GSEA, A4 = T)
+    
+  }
+  
+  # save the fGSEA results
+  write_xlsx(fgseaRes, path = file.path(plotDir_GSEA, paste0("GSEA_custom_result_", name, ".xlsx")))
+}
+
+
+## create the object -----------------------------------------
+
+# create the output directory
+out_dir <- create_dir("Output/DEA")
+
+# create the output directory for the plot
+out_dir_plot <- create_dir("Output/DEA/Plot")
+
+# create the output directory for the RDS file
+out_dir_rds <- create_dir("Output/DEA/Rds")
+
+# load the dgeList object
+dge <- readRDS(file = "../Snakemake/results/ensdb102_dgel.rds")
+
+# get mouse gene information
+mouse_genes <- getMouseGene()
+
+# Palette with 20 colors (+black and white) that do not conflict so much, adapted from https://sashat.me/2017/01/11/list-of-20-simple-distinct-colors/
+myPalette2 <-  c('#e6194b', '#4363d8', '#3cb44b', '#984EA3', '#f58231', '#ffe119', '#F781BF', '#808080', '#98BFDB', '#bcf60c', '#008080', '#e6beff', '#E5C494', '#000075', '#CD00CD', '#aaffc3', '#808000', '#9a6324', '#fffac8', '#800000', '#000000', '#ffffff')
+
+# initialize the mart object
+mart <- biomaRt::useMart(biomart = "ENSEMBL_MART_ENSEMBL",
+                         dataset = "mmusculus_gene_ensembl")
+
+# prepare the DGEList object -----------------------------------------
+
+# create a new dge list to have the group for the comparisons
+dge2 <- DGEList(counts = dge$counts, samples = dge$samples, genes = dge$genes, group = dge$samples$SampleGroup)
+
+# filter the genes based on the 10 reads
+keep <- rowSums(dge2$counts) > 10
+
+# filter the genes
+keep_filter <- filterByExpr(dge2)
+
+# filter the genes based on the filtering function
+dge2 <- dge2[keep_filter, ]
+
+# check the genes in the dge2 object
+table(dge2$genes$GENEID %in% c(mouse_genes$ensembl_gene_id[mouse_genes$external_gene_name %in% c("Hoxa9", "Meis1", "Pds5a", "Pbx3")], "MLL-AF9"))
+# FALSE  TRUE 
+# 16593     4 
+
+# perform the normalization
+dge2 <- normLibSizes(dge2)
+
+
+
+# perform the data exploration -----------------------------------------
+
+# calculate the logCpm
+log2cpm <- cpm(dge2, log = T, prior.count = 8)
+png(file.path(out_dir_plot, "densities.png"))
+plotDensities(log2cpm, legend = "topright")
+abline(v=1)
+dev.off()
+
+# perform the PCA
+savePCA(dge2, plotDir = out_dir_plot)
+
+# perform the PCA based on density cutoff
+savePCA(dge2[rowSums(log2cpm > 1) >= 2,], plotDir = out_dir_plot, extensionName = "_log2cpm")
+
+
+
+# Perform the differential expression analysis ----------------------------
+
+# create the model matrix
+moma <- model.matrix(~ 0 + SampleGroup, data=dge2$samples) # ~ 0 + SampleGroup
+colnames(moma) <- sub("SampleGroup", "", colnames(moma))
+
+## filtering of lowly expressed genes                                                                                       
+## based on the figures plotDensity above                                                                                               
+dge2 <- dge2[rowSums(log2cpm > 1) >= 2,]                                                                                     
+dge2$samples$lib.size <- colSums(dge2$counts)                                                                                 
+dge2 <- calcNormFactors(dge2)                                                                                                
+dge2 <- estimateDisp(dge2, design=moma)   
+saveRDS(dge2, file= file.path(out_dir_rds,"EnsemblGenes.DGEList.filtered.rds"))  
+
+# estimating the dispersion
+dge2$common.dispersion
+png(file.path(out_dir_plot, "plotBCV_dispersion.png"))
+plotBCV(dge2)
+dev.off()
+
+
+# prepare the contrasts
+contrasts.matrix <- makeContrasts(
+  
+  # Pds5a comparison
+  Pds5avsRenilla = PDS5A_KO - Renilla_KO,
+  
+  # save the levels
+  levels = moma
+)
+
+
+############## Perform the DEA
+
+# calculate the fit
+fit <- glmQLFit(dge2, design = moma)
+
+# create the pdf 
+pdf(file.path(out_dir_plot, "DE_analysis_glmQLFit_DEA.pdf"), width = 6, height = 6)
+
+# prepare the variable
+decideTestsDGE_glmQLFit = NULL
+fits <- list()
+for (i in 1:ncol(contrasts.matrix)) {
+  
+  # select the contrasts
+  contr.name <- colnames(contrasts.matrix)[i]
+  message("   Working on ... ", contr.name)
+  ## Subset samples
+  dge.temp <- dge[, dge$samples$group %in% names(which(contrasts.matrix[,i] != 0))]
+  
+  ## Redo TMM normalization
+  dge.temp <- calcNormFactors(dge.temp) 
+  ## After TMM normalization
+  log2cpm.temp <- edgeR::cpm(dge.temp, log=TRUE, normalized.lib.sizes=TRUE)
+  
+  # perform the differential expression test
+  qlf <- glmQLFTest(fit, contrast = contrasts.matrix[, contr.name])
+  
+  # plot the MD
+  plotMD(qlf)
+  
+  
+  # DE genes
+  print(table(de <- decideTestsDGE(qlf)))
+  decideT =  table(de <- decideTestsDGE(qlf))
+  
+  if (length(decideT)!= 3) {
+    if ('-1'%in%names(decideT)==F) {
+      decideT['-1'] = 0
+      
+    } 
+    
+    if ('1'%in%names(decideT)==F) {
+      decideT['1'] = 0
+    } 
+    
+    decideT = decideT[c('-1','0','1')]
+    
+  }
+  
+  decideTestsDGE_glmQLFit = rbind(decideTestsDGE_glmQLFit, decideT)
+  
+  
+  ## MA plot
+  detags <- rownames(dge)[as.logical(de)]
+  plotSmear(qlf, de.tags=detags, main=contr.name)
+  abline(h=c(-1, 1), col=myPalette2[2])
+  
+  ## add results to list
+  fits[[contr.name]] <- qlf
+  rm(qlf)
+  
+  ## add info needed by Shiny app
+  fits[[contr.name]]$contrasts <- contrasts.matrix[names(which(contrasts.matrix[,i] != 0)), i, drop=FALSE]
+  
+}
+dev.off()
+
+# save the fits
+# Save for shiny-app
+saveRDS(fits, file=file.path(out_dir_rds, "edgeR_fits_results_DEA.rds"))
+
+
+
+## perform the GSEA -------------------------------------------------
+
+# perform the GSEA analysis
+
+# create the ORA pathways
+outDir_GSEA <- create_dir(file.path(out_dir, "GSEA"))
+
+# create the list of dbs
+list_dbs <- paste0("Mm.", c("H", paste0("c", 2:7)))
+
+# save the DEG in excel files
+for(name in names(fits)){
+  
+  # print the message
+  print(paste0(date(), ": start GSEA for ", name))
+  
+  # create the tmp directory
+  tmp_dir <- create_dir(file.path(outDir_GSEA, name))
+  
+  # select the dge_samples_list
+  dge_samples_name <- fits[[name]]
+  
+  # do the GSEA analysis
+  getGSEA(dge_samples_name = dge_samples_name, mouse_genes = mouse_genes,
+          tmp_dir = tmp_dir, name = name, list_dbs = list_dbs)
+  
+  GSEA_hallmark(fit = dge_samples_name, list_dbs = list_dbs, filename = , path = tmp_dir)
+  
+  # remove genes with unknown associated proteins (names starting with Gm) 
+  kept_genes <- mouse_genes$ensembl_gene_id[grep(pattern = "^Gm", mouse_genes$external_gene_name, invert = T)]
+  dge_samples_name = dge_samples_name[rownames(dge_samples_name) %in% kept_genes, ]
+  
+  # update the tmp_dir
+  tmp_dir = paste0(tmp_dir, "_wo_Gm_genes")
+  
+  # do the GSEA analysis
+  getGSEA(dge_samples_name = dge_samples_name, mouse_genes = mouse_genes,
+          tmp_dir = tmp_dir, name = name, list_dbs = list_dbs)
+  
+  print(paste0(date(), ": end GSEA for ", name))
+}
