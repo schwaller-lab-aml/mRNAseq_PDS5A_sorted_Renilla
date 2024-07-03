@@ -11,6 +11,7 @@ library(edgeR)
 library(xlsx)
 library(readxl)
 library(writexl)
+library(tidyverse)
 
 ## load the functions -----------------------------------------
 source("Src/DE_functions.R")
@@ -131,14 +132,37 @@ mart <- biomaRt::useMart(biomart = "ENSEMBL_MART_ENSEMBL",
 
 # prepare the DGEList object -----------------------------------------
 
+# display the density plots
+dt_density <- stack(as.data.frame(dge$counts))
+density_plot <- ggplot(dt_density, aes(x = log(values), colour = ind)) + 
+  geom_density() + theme_bw()
+saveFigures(fileName = "density_beforeFiltering", ggplot = density_plot, 
+            dirPlot = out_dir_plot, A4 = T)
+
 # create a new dge list to have the group for the comparisons
 dge2 <- DGEList(counts = dge$counts, samples = dge$samples, genes = dge$genes, group = dge$samples$SampleGroup)
+dge2$samples = dge2$samples[, !grepl(pattern = ".1", colnames(dge2$samples), fixed = T)]
 
 # filter the genes based on the 10 reads
 keep <- rowSums(dge2$counts) > 10
 
+# display the density plots
+dt_density <- stack(as.data.frame(dge$counts)[keep,])
+density_plot <- ggplot(dt_density, aes(x = log(values), colour = ind)) + 
+  geom_density() + theme_bw()
+saveFigures(fileName = "density_Filtering_10reads", ggplot = density_plot, 
+            dirPlot = out_dir_plot, A4 = T)
+
 # filter the genes
 keep_filter <- filterByExpr(dge2)
+
+# display the density plots
+dt_density <- stack(as.data.frame(dge$counts)[keep_filter,])
+density_plot <- ggplot(dt_density, aes(x = log(values), colour = ind)) + 
+  geom_density() + theme_bw()
+saveFigures(fileName = "density_Filtering_EdgeRfunction", ggplot = density_plot, 
+            dirPlot = out_dir_plot, A4 = T)
+
 
 # filter the genes based on the filtering function
 dge2 <- dge2[keep_filter, ]
@@ -159,14 +183,14 @@ dge2 <- normLibSizes(dge2)
 log2cpm <- cpm(dge2, log = T, prior.count = 8)
 png(file.path(out_dir_plot, "densities.png"))
 plotDensities(log2cpm, legend = "topright")
-abline(v=1)
+abline(v=2)
 dev.off()
 
 # perform the PCA
 savePCA(dge2, plotDir = out_dir_plot)
 
 # perform the PCA based on density cutoff
-savePCA(dge2[rowSums(log2cpm > 1) >= 2,], plotDir = out_dir_plot, extensionName = "_log2cpm")
+savePCA(dge2[rowSums(log2cpm > 2) >= 2,], plotDir = out_dir_plot, extensionName = "_log2cpm")
 
 
 
@@ -178,7 +202,7 @@ colnames(moma) <- sub("SampleGroup", "", colnames(moma))
 
 ## filtering of lowly expressed genes                                                                                       
 ## based on the figures plotDensity above                                                                                               
-dge2 <- dge2[rowSums(log2cpm > 1) >= 2,]                                                                                     
+#dge2 <- dge2[rowSums(log2cpm > 2) >= 2,]                                                                                     
 dge2$samples$lib.size <- colSums(dge2$counts)                                                                                 
 dge2 <- calcNormFactors(dge2)                                                                                                
 dge2 <- estimateDisp(dge2, design=moma)   
@@ -201,8 +225,26 @@ contrasts.matrix <- makeContrasts(
   levels = moma
 )
 
+## based on exact test ----------------------------
 
-############## Perform the DEA
+# perform the exact test
+et <- exactTest(dge2)
+
+# create the output for the exact test 
+out_dir_ET <- create_dir(path = file.path(out_dir, "ET"))
+
+# get the result of the comparison
+et_res <- as.data.frame(topTags(et, n = nrow(et)))
+
+# invert the FC 
+et_res$logFC = 0 - et_res$logFC
+
+# save the result in one excel file
+write_xlsx(list("all" = et_res, 
+                "FDR <= 5%" = et_res[et_res$FDR <= 0.05, ]), 
+           path = file.path(out_dir_ET, "DEG_ET_PDS5AvsRenilla.xlsx"))
+
+## based on glm test ----------------------------
 
 # calculate the fit
 fit <- glmQLFit(dge2, design = moma)
@@ -271,7 +313,7 @@ dev.off()
 
 # save the fits
 # Save for shiny-app
-saveRDS(fits, file=file.path(out_dir_rds, "edgeR_fits_results_DEA.rds"))
+saveRDS(fits, file=file.path(out_dir_rds, "edgeR_fits_results_DEA_2.rds"))
 
 
 
@@ -339,7 +381,7 @@ for(name in names(fits)){
   # count the DEG down or up
   write_xlsx(list("all" = dge_DEG, 
                    "FDR <= 5%" = dge_DEG[dge_DEG$FDR <= 0.05, ]), 
-              path = file.path(tmp_dir, paste0("DEGs_", name, ".xlsx")))
+              path = file.path(tmp_dir, paste0("DEGs_", name, "_2.xlsx")))
 
   
 }
