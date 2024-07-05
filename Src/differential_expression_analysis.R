@@ -190,7 +190,7 @@ dev.off()
 savePCA(dge2, plotDir = out_dir_plot)
 
 # perform the PCA based on density cutoff
-savePCA(dge2[rowSums(log2cpm > 2) >= 2,], plotDir = out_dir_plot, extensionName = "_log2cpm")
+savePCA(dge2[rowSums(log2cpm > 1) >= 2,], plotDir = out_dir_plot, extensionName = "_log2cpm")
 
 
 
@@ -202,7 +202,7 @@ colnames(moma) <- sub("SampleGroup", "", colnames(moma))
 
 ## filtering of lowly expressed genes                                                                                       
 ## based on the figures plotDensity above                                                                                               
-#dge2 <- dge2[rowSums(log2cpm > 2) >= 2,]                                                                                     
+#dge2 <- dge2[rowSums(log2cpm > 1) >= 2,]                                                                                     
 dge2$samples$lib.size <- colSums(dge2$counts)                                                                                 
 dge2 <- calcNormFactors(dge2)                                                                                                
 dge2 <- estimateDisp(dge2, design=moma)   
@@ -225,6 +225,7 @@ contrasts.matrix <- makeContrasts(
   levels = moma
 )
 
+
 ## based on exact test ----------------------------
 
 # perform the exact test
@@ -243,6 +244,7 @@ et_res$logFC = 0 - et_res$logFC
 write_xlsx(list("all" = et_res, 
                 "FDR <= 5%" = et_res[et_res$FDR <= 0.05, ]), 
            path = file.path(out_dir_ET, "DEG_ET_PDS5AvsRenilla.xlsx"))
+
 
 ## based on glm test ----------------------------
 
@@ -386,4 +388,43 @@ for(name in names(fits)){
   
 }
 
+
+# comparison with the first RNAseq -------------------------------------------------
+
+# create the output directory
+out_dir_comp <- create_dir(path = file.path(out_dir, "Comparison_DEG"))
+
+# read the RNAseq tables
+list_RNAseq <- read_xlsx(path = "/Users/Jonathan/Documents/Jurg_team/Federica/mRNAseq_Pds5a_Renilla_2023/mRNAseq_PDS5a_experiment/Output/DEA/Result_removedSamples/Pds5avsRenilla_D3/DEGs_Pds5avsRenilla_D3.xlsx", sheet = 1)
+list_RNAseq_sorted <- read_xlsx(path = "/Users/Jonathan/Documents/Jurg_team/Federica/28062024_mRNAseq_sorted_Pds5a_Renilla/mRNAseq_PDS5A_sorted_Renilla/Output/DEA/Pds5avsRenilla/DEGs_Pds5avsRenilla.xlsx", sheet = 1)
+list_RNAseq_sorted_2 <- read_xlsx(path = "/Users/Jonathan/Documents/Jurg_team/Federica/28062024_mRNAseq_sorted_Pds5a_Renilla/mRNAseq_PDS5A_sorted_Renilla/Output/DEA/Pds5avsRenilla/DEGs_Pds5avsRenilla_2.xlsx", sheet = 1)
+
+# comparison for the RNAseq
+inter_RNAseq <- intersect(list_RNAseq_sorted$SYMBOL[list_RNAseq_sorted$FDR <= 0.05], list_RNAseq_sorted_2$SYMBOL[list_RNAseq_sorted_2$FDR <= 0.05])
+
+# draw the corresponding Venn diagram to compare with the Mouse
+draw_VennDiagram(x = list(toupper(list_RNAseq_sorted$SYMBOL[list_RNAseq_sorted$FDR <= 0.05]),
+                          toupper(list_RNAseq_sorted_2$SYMBOL[list_RNAseq_sorted_2$FDR <= 0.05])), 
+                 category = c("DEG1_sorted", "DEG2_sorted"), 
+                 filename = file.path(out_dir_comp, "VennDiagram_common_DEG_sortedCells.png"),
+                 color = c("#0f9732", "#cf0606"))
+
+
+draw_VennDiagram(x = list(na.omit(toupper(list_RNAseq$external_gene_name[list_RNAseq$FDR <= 0.05])),
+                          na.omit(toupper(list_RNAseq_sorted_2$SYMBOL[list_RNAseq_sorted_2$FDR <= 0.05]))), 
+                 category = c("DEG_unsorted", "DEG2_sorted"), 
+                 filename = file.path(out_dir_comp, "VennDiagram_common_DEG_unsort_sort2.png"),
+                 color = c("#0f9732", "#cf0606"))
+
+
+draw_VennDiagram(x = list(na.omit(toupper(list_RNAseq$external_gene_name[list_RNAseq$FDR <= 0.05])),
+                          na.omit(toupper(list_RNAseq_sorted$SYMBOL[list_RNAseq_sorted$FDR <= 0.05]))), 
+                 category = c("DEG_unsorted", "DEG1_sorted"), 
+                 filename = file.path(out_dir_comp, "VennDiagram_common_DEG_unsort_sort1.png"),
+                 color = c("#0f9732", "#cf0606"))
+
+
+# create the volcanoplot
+volc <- getVolcanoplot(fits$Pds5avsRenilla)
+saveFigures(fileName = "volcanoplot_Pds5avsRenilla", ggplot = volc, dirPlot = "Output/DEA/Plot/", A4 = T)
 
