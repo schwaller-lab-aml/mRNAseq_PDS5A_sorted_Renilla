@@ -383,8 +383,10 @@ for(name in names(fits)){
   # count the DEG down or up
   write_xlsx(list("all" = dge_DEG, 
                    "FDR <= 5%" = dge_DEG[dge_DEG$FDR <= 0.05, ]), 
-              path = file.path(tmp_dir, paste0("DEGs_", name, "_2.xlsx")))
-
+              path = file.path(tmp_dir, paste0("DEGs_", name, ".xlsx"))) # done with filtered genes by function filterByExpr
+  #write_xlsx(list("all" = dge_DEG, 
+   #               "FDR <= 5%" = dge_DEG[dge_DEG$FDR <= 0.05, ]), 
+    #         path = file.path(tmp_dir, paste0("DEGs_", name, "_2.xlsx"))) # done by filtering for dge2[rowSums(log2cpm > 1) >= 2,]
   
 }
 
