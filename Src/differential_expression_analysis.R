@@ -20,16 +20,16 @@ source("Src/DE_functions.R")
 getORA <- function(dge_DEG, tmp_dir, mart, fits){
   
   if(nrow(dge_DEG) > 0){
-    id_dge <- dge_DEG %>% select(ID)
+    id_dge <- dge_DEG %>% select(GENEID)
     
     # perform the ORA
-    EnrichmentTerm_Analysis(common = id_dge$ID, outputDir = tmp_dir, mart = mart)
+    EnrichmentTerm_Analysis(common = id_dge$GENEID, outputDir = tmp_dir, mart = mart)
     
     # find the universe
-    universe <- as.data.frame(topTags(fits[[name]], n = nrow(fits[[name]])))  %>% select(ID)
+    universe <- as.data.frame(topTags(fits[[name]], n = nrow(fits[[name]])))  %>% select(GENEID)
     
     # perform the ORA with Universe
-    EnrichmentTerm_Analysis(common = id_dge$ID, outputDir = file.path(tmp_dir, "With_Universe"), mart = mart, universe = universe$ID)
+    EnrichmentTerm_Analysis(common = id_dge$GENEID, outputDir = file.path(tmp_dir, "With_Universe"), mart = mart, universe = universe$GENEID)
     
     
   } else{
@@ -129,6 +129,8 @@ myPalette2 <-  c('#e6194b', '#4363d8', '#3cb44b', '#984EA3', '#f58231', '#ffe119
 # initialize the mart object
 mart <- biomaRt::useMart(biomart = "ENSEMBL_MART_ENSEMBL",
                          dataset = "mmusculus_gene_ensembl")
+
+
 
 # prepare the DGEList object -----------------------------------------
 
@@ -263,12 +265,12 @@ for (i in 1:ncol(contrasts.matrix)) {
   contr.name <- colnames(contrasts.matrix)[i]
   message("   Working on ... ", contr.name)
   ## Subset samples
-  dge.temp <- dge[, dge$samples$group %in% names(which(contrasts.matrix[,i] != 0))]
+  #dge.temp <- dge[, dge$samples$group %in% names(which(contrasts.matrix[,i] != 0))]
   
   ## Redo TMM normalization
-  dge.temp <- calcNormFactors(dge.temp) 
+  #dge.temp <- calcNormFactors(dge.temp) 
   ## After TMM normalization
-  log2cpm.temp <- edgeR::cpm(dge.temp, log=TRUE, normalized.lib.sizes=TRUE)
+  #log2cpm.temp <- edgeR::cpm(dge.temp, log=TRUE, normalized.lib.sizes=TRUE)
   
   # perform the differential expression test
   qlf <- glmQLFTest(fit, contrast = contrasts.matrix[, contr.name])
@@ -318,13 +320,16 @@ dev.off()
 saveRDS(fits, file=file.path(out_dir_rds, "edgeR_fits_results_DEA_2.rds"))
 
 
+# perform the pathway analysis -------------------------------------------------
+
+# load the fits
+fits <- readRDS(file = "Output/DEA/Rds/edgeR_fits_results_DEA.rds")
+
 
 ## perform the GSEA -------------------------------------------------
 
 # perform the GSEA analysis
-
-# create the ORA pathways
-outDir_GSEA <- create_dir(file.path(out_dir, "GSEA"))
+outDir_GSEA <- create_dir(file.path(out_dir, "GSEA2"))
 
 # create the list of dbs
 list_dbs <- paste0("Mm.", c("H", paste0("c", 2:7)))
@@ -345,7 +350,7 @@ for(name in names(fits)){
   getGSEA(dge_samples_name = dge_samples_name, mouse_genes = mouse_genes,
           tmp_dir = tmp_dir, name = name, list_dbs = list_dbs)
   
-  GSEA_hallmark(fit = dge_samples_name, list_dbs = list_dbs, filename = , path = tmp_dir)
+  #GSEA_hallmark(fit = dge_samples_name, list_dbs = list_dbs, filename = , path = tmp_dir)
   
   # remove genes with unknown associated proteins (names starting with Gm) 
   kept_genes <- mouse_genes$ensembl_gene_id[grep(pattern = "^Gm", mouse_genes$external_gene_name, invert = T)]
@@ -360,6 +365,66 @@ for(name in names(fits)){
   
   print(paste0(date(), ": end GSEA for ", name))
 }
+
+
+## perform the ORA -------------------------------------------------
+
+# create the ORA pathways
+outDir_ORA <- create_dir(file.path(out_dir, "ORA"))
+
+# save the DEG in excel files
+for(name in names(fits)){
+  
+  # print the message
+  print(paste0(date(), ": start ORA for ", name))
+  
+  # create the tmp directory
+  tmp_dir <- create_dir(file.path(outDir_ORA, name))
+  
+  
+  # select the DEG ensembl ID
+  dge_DEG <- as.data.frame(topTags(fits[[name]], n = nrow(fits[[name]]), p.value = 0.05))
+  
+  # perform the ORA
+  getORA(dge_DEG = dge_DEG, tmp_dir = tmp_dir, mart = mart, fits = fits)
+  
+  # perform for the Down genes
+  down_dge_DEG <- dge_DEG[dge_DEG$logFC < 0, ]  
+  getORA(dge_DEG = down_dge_DEG, tmp_dir = create_dir(file.path(tmp_dir, "Down")), mart = mart, fits = fits)
+  
+  # perform for the Up genes
+  up_dge_DEG <- dge_DEG[dge_DEG$logFC > 0, ]  
+  getORA(dge_DEG = up_dge_DEG, tmp_dir = create_dir(file.path(tmp_dir, "Up")), mart = mart, fits = fits)
+  
+  
+  # remove genes with unknown associated proteins (names starting with Gm)
+  kept_genes <- mouse_genes$ensembl_gene_id[grep(pattern = "^Gm", mouse_genes$external_gene_name, invert = T)]
+  dge_DEG = dge_DEG[dge_DEG$GENEID %in% kept_genes, ]
+  
+  
+  # update the tmp_dir
+  tmp_dir = paste0(tmp_dir, "_wo_Gm_genes")
+  
+  # perform the ORA
+  getORA(dge_DEG = dge_DEG, tmp_dir = tmp_dir, mart = mart, fits = fits)
+  
+  # perform for the Down genes
+  down_dge_DEG <- dge_DEG[dge_DEG$logFC < 0, ]  
+  getORA(dge_DEG = down_dge_DEG, tmp_dir = create_dir(file.path(tmp_dir, "Down")), mart = mart, fits = fits)
+  
+  # perform for the Up genes
+  up_dge_DEG <- dge_DEG[dge_DEG$logFC > 0, ]  
+  getORA(dge_DEG = up_dge_DEG, tmp_dir = create_dir(file.path(tmp_dir, "Up")), mart = mart, fits = fits)
+  
+  # print the message
+  print(paste0(date(), ": end ORA for ", name))
+  
+}   
+
+
+
+
+# export the DEG in one excel file -------------------------------------------------
 
 
 # save the DEG in excel files
@@ -389,6 +454,12 @@ for(name in names(fits)){
     #         path = file.path(tmp_dir, paste0("DEGs_", name, "_2.xlsx"))) # done by filtering for dge2[rowSums(log2cpm > 1) >= 2,]
   
 }
+
+
+
+
+
+
 
 
 # comparison with the first RNAseq -------------------------------------------------
