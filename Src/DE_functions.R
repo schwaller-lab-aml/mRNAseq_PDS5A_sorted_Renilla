@@ -1432,9 +1432,10 @@ getGeneListforGSEA <- function(fit){
   
   # select the FC
   subtable <- fit[!is.na(fit$genes$ENTREZID),]
-  id_FC <- sort(subtable$table$logFC, index.return = T, decreasing = T)
-  FC <-  subtable$table$logFC[id_FC$ix]
-  names(FC) <- subtable$genes$ENTREZID[id_FC$ix]
+  rank_val = subtable$table$logFC / abs(subtable$table$logFC) * (-log10(subtable$table$PValue))
+  id_FC <- order(rank_val, decreasing = T)
+  FC <-  rank_val[id_FC]
+  names(FC) <- subtable$genes$ENTREZID[id_FC]
   
   # removes duplicate
   FC = FC[!duplicated(names(FC))]
