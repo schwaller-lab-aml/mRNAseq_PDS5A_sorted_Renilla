@@ -429,8 +429,234 @@ for(name in names(fits)){
 }   
 
 
+## prepare the custom GSEA -------------------------------------------------
+
+### prepare the custom GSEA from first list of paper -------------------------------------------------
+
+# load the mouse ChIPseq
+mm_Chip <- read_excel(path = "External_Data/Slany_paper/Hoxa9/ba025866-suppl2.xlsx")
+gc()
+
+## correct delay in the column by taking all ENSMUG id
+# select columns with ENSEMBL Id
+id_ens <- apply(mm_Chip, 2, function(x)length(grep(pattern = "ENSMUSG", x = x)) > 0)
+
+# concatenate the gene
+genes_mm_Chip <- as.vector(unlist(mm_Chip[, id_ens]))
+# keep only the ensembl ID
+genes_mm_Chip = unique(genes_mm_Chip[grep(pattern = "ENSMUSG", genes_mm_Chip)])
+
+# load the human ChIPseq
+#mm_Chip <- read.xlsx2(file = "External_Data/Slany_paper/ba025866-suppl2.xlsx", 
+#                     sheetIndex = 1, header = T)
+hs_Chip <- read_excel(path = "External_Data/Slany_paper/Hoxa9/ba025866-suppl3.xlsx")
+gc()
+
+## correct delay in the column by taking all ENSMUG id
+# select columns with ENSEMBL Id
+id_ens <- apply(hs_Chip, 2, function(x)length(grep(pattern = "ENSG", x = x)) > 0)
+
+# concatenate the gene
+genes_hs_Chip <- as.vector(unlist(hs_Chip[, id_ens]))
+# keep only the ensembl ID
+genes_hs_Chip = unique(genes_hs_Chip[grep(pattern = "ENSG", genes_hs_Chip)])
+# find orthologous genes
+ortho <-  getHumanOrthologous()
+
+# select known orthologous genes
+ortho_genes <-  ortho[ortho$ensembl_gene_id %in% genes_hs_Chip, ]
+
+# select human genes close to the promoter
+genes_hs_Chip_prom <- unique(hs_Chip$`Nearest Ensembl`[grep(pattern = "promoter", hs_Chip$Annotation)])
+ortho_genes_prom <-  ortho[ortho$ensembl_gene_id %in% genes_hs_Chip_prom, ]
+
+# load the RNAseq results
+hoxa9_activated <- read_excel(path = "External_Data/Slany_paper/Hoxa9/ba025866-suppl4.xlsx", 
+                              sheet = "Hoxa9_activated")
+hoxa9_activated_ensID <- unique(ortho$mmusculus_homolog_ensembl_gene[ortho$mmusculus_homolog_associated_gene_name %in% hoxa9_activated$gene_short_name])
+hoxa9_repressed <- read_excel(path = "External_Data/Slany_paper/Hoxa9/ba025866-suppl4.xlsx", 
+                              sheet = "Hoxa9_repressed")
+hoxa9_repressed_ensID <- unique(ortho$mmusculus_homolog_ensembl_gene[ortho$mmusculus_homolog_associated_gene_name %in% hoxa9_repressed$gene_short_name])
 
 
+
+# load the RNAseq results for Meis1 from Slany's paper
+Meis1_induced <- read_excel(path = "External_Data/Slany_paper/Meis1/Slany-Meis-HoxA9-Haematologica-2022-10643-Supplementary Files-79455-1-10-20221027.xlsx", 
+                            sheet = "Meis_induced")
+Meis1_induced_ensID <- unique(ortho$mmusculus_homolog_ensembl_gene[toupper(ortho$mmusculus_homolog_associated_gene_name) %in% toupper(unique(Meis1_induced$...5))])
+Meis1_repressed <- read_excel(path = "External_Data/Slany_paper/Meis1/Slany-Meis-HoxA9-Haematologica-2022-10643-Supplementary Files-79455-1-10-20221027.xlsx", 
+                              sheet = "Meis_repressed")
+Meis1_repressed_ensID <- unique(ortho$mmusculus_homolog_ensembl_gene[toupper(ortho$mmusculus_homolog_associated_gene_name) %in% toupper(unique(Meis1_repressed$...5))])
+
+
+# create the custom pathway for the common up genes for Meis1 and Hoxa9
+Meis1_Hoxa9_up_comp <- read_excel(path = "External_Data/Slany_paper/Meis1/Slany-Meis-HoxA9-Haematologica-2022-10643-Supplementary Files-79455-1-10-20221027.xlsx", 
+                                  sheet = "Meis_HoxA9_up_comparison")
+Meis1_Hoxa9_up_comp = intersect(Meis1_Hoxa9_up_comp$Meis_genes_activated, Meis1_Hoxa9_up_comp$HoxA9_genes_activated)
+Meis1_Hoxa9_up_comp_ensID <- unique(ortho$mmusculus_homolog_ensembl_gene[toupper(ortho$mmusculus_homolog_associated_gene_name) %in% toupper(Meis1_Hoxa9_up_comp)])
+
+Meis1_Hoxa9_down_comp <- read_excel(path = "External_Data/Slany_paper/Meis1/Slany-Meis-HoxA9-Haematologica-2022-10643-Supplementary Files-79455-1-10-20221027.xlsx", 
+                                    sheet = "Meis_HoxA9_down_comparison")
+Meis1_Hoxa9_down_comp = intersect(Meis1_Hoxa9_down_comp$Meis_genes_repressed, Meis1_Hoxa9_down_comp$HoxA9_genes_repressed)
+Meis1_Hoxa9_down_comp_ensID <- unique(ortho$mmusculus_homolog_ensembl_gene[toupper(ortho$mmusculus_homolog_associated_gene_name) %in% toupper(Meis1_Hoxa9_down_comp)])
+
+# create the custom path for the human pds5a from Yu's paper
+human_Pds5a_KO_up <- read_excel(path = "External_Data/Yu_paper/EMBR-23-e54853-s006.xls",
+                                sheet = "up-regulated")
+human_Pds5a_KO_up_ensID <- unique(ortho$mmusculus_homolog_ensembl_gene[toupper(ortho$external_gene_name) %in% toupper(human_Pds5a_KO_up$gene_name)])
+human_Pds5a_KO_down <- read_excel(path = "External_Data/Yu_paper/EMBR-23-e54853-s006.xls",
+                                  sheet = "down-regulated")
+human_Pds5a_KO_down_ensID <- unique(ortho$mmusculus_homolog_ensembl_gene[toupper(ortho$external_gene_name) %in% toupper(human_Pds5a_KO_down$gene_name)])
+
+# create the custom path for the human Pds5b from Yu's paper
+human_Pds5b_KO_up <- read_excel(path = "External_Data/Yu_paper/EMBR-23-e54853-s008.xls",
+                                sheet = "up-regulated")
+human_Pds5b_KO_up_ensID <- unique(ortho$mmusculus_homolog_ensembl_gene[toupper(ortho$external_gene_name) %in% toupper(human_Pds5b_KO_up$gene_name)])
+human_Pds5b_KO_down <- read_excel(path = "External_Data/Yu_paper/EMBR-23-e54853-s008.xls",
+                                  sheet = "down-regulated")
+human_Pds5b_KO_down_ensID <- unique(ortho$mmusculus_homolog_ensembl_gene[toupper(ortho$external_gene_name) %in% toupper(human_Pds5b_KO_down$gene_name)])
+
+
+# create the custom path for the human Pds5b from Zuber's paper for the MLLAF9 model
+Zuber_MLLAF9_putative <- read_excel(path = "External_Data/Zuber_paper/2011/Genes-Dev-2011-Zuber-MYB-SuppTable1.xlsx", 
+                                    sheet = "MLL-AF9 withdrawal")
+Zuber_MLLAF9_putative_down <- Zuber_MLLAF9_putative %>% filter(q.BH <= 0.05, `FC_mean (IM)` < 0) %>% select(`Gene Symbol`)
+Zuber_MLLAF9_putative_down_ensID <- unique(ortho$mmusculus_homolog_ensembl_gene[toupper(ortho$mmusculus_homolog_associated_gene_name) %in% toupper(Zuber_MLLAF9_putative_down$`Gene Symbol`)])
+Zuber_MLLAF9_putative_up <- Zuber_MLLAF9_putative %>% filter(q.BH <= 0.05, `FC_mean (IM)` > 0) %>% select(`Gene Symbol`)
+Zuber_MLLAF9_putative_up_ensID <- unique(ortho$mmusculus_homolog_ensembl_gene[toupper(ortho$mmusculus_homolog_associated_gene_name) %in% toupper(Zuber_MLLAF9_putative_up$`Gene Symbol`)])
+
+
+# create the custom path for the human Pds5b from Zuber's paper for the Myb suppression
+Zuber_Myb_supp <- read_excel(path = "External_Data/Zuber_paper/2011/Genes-Dev-2011-Zuber-MYB-SuppTable1.xlsx", 
+                             sheet = "Myb suppression")
+Zuber_Myb_supp_down <- Zuber_Myb_supp %>% filter(q.BH <= 0.05, FC_mean < 0) %>% select(`Gene Symbol`)
+Zuber_Myb_supp_down_ensID <- unique(ortho$mmusculus_homolog_ensembl_gene[toupper(ortho$mmusculus_homolog_associated_gene_name) %in% toupper(Zuber_Myb_supp_down$`Gene Symbol`)])
+Zuber_Myb_supp_up <- Zuber_Myb_supp %>% filter(q.BH <= 0.05, FC_mean > 0) %>% select(`Gene Symbol`)
+Zuber_Myb_supp_up_ensID <- unique(ortho$mmusculus_homolog_ensembl_gene[toupper(ortho$mmusculus_homolog_associated_gene_name) %in% toupper(Zuber_Myb_supp_up$`Gene Symbol`)])
+
+
+# load the RNAseq result for intersection of genes  between Hoxa9 and MLL-ENL
+inter_hoxa9 <- read_excel(path = "External_Data/Slany_paper/Hoxa9/ba025866-suppl4.xlsx",
+                          sheet = "Hoxa9vsMLLENL")
+inter_hoxa9_activated = inter_hoxa9$...1[inter_hoxa9$Hoxa9 < 0]
+inter_hoxa9_repressed = inter_hoxa9$...1[inter_hoxa9$Hoxa9 > 0]
+
+# get all genes in mouse
+mouse_genes <- getMouseGene()
+
+# convert to ensemblID
+inter_hoxa9_activated_ensID = unique(mouse_genes$ensembl_gene_id[mouse_genes$external_gene_name %in% inter_hoxa9_activated])
+inter_hoxa9_repressed_ensID = unique(mouse_genes$ensembl_gene_id[mouse_genes$external_gene_name %in% inter_hoxa9_repressed])
+
+# add Pathway from Wright due to HOXA9 inactivation
+wright_DEG_HOXA9_inac <- read_excel(path = "External_Data/Wright_paper/41467_2023_43264_MOESM6_ESM.xlsx", sheet = 1)
+wright_DEG_HOXA9_inac <- wright_DEG_HOXA9_inac %>% dplyr::filter(FDR <= 0.05) %>% dplyr::select(geneID)
+wright_DEG_HOXA9_inac <- sapply(wright_DEG_HOXA9_inac$geneID, function(x) strsplit(x, split = "\\.")[[1]][1])
+wright_DEG_HOXA9_inac_mm <- ortho$mmusculus_homolog_ensembl_gene[ortho$ensembl_gene_id %in% wright_DEG_HOXA9_inac]
+
+# add Pathway from Wright based on tagged Hoxa9
+wright_DEG_HOXA9_tag <- read_excel(path = "External_Data/Wright_paper/41467_2023_43264_MOESM7_ESM.xlsx", sheet = 1)
+wright_DEG_HOXA9_tag <- c(wright_DEG_HOXA9_tag$Gencode_ids...8, wright_DEG_HOXA9_tag$Gencode_ids...6)
+wright_DEG_HOXA9_tag <- wright_DEG_HOXA9_tag[grepl(pattern = "ENSG", wright_DEG_HOXA9_tag)]
+wright_DEG_HOXA9_tag <- as.vector(unlist(sapply(wright_DEG_HOXA9_tag, function(x) strsplit(x, split = ","))))
+wright_DEG_HOXA9_tag <- sapply(wright_DEG_HOXA9_tag, function(x) strsplit(x, split = "\\.")[[1]][1])
+wright_DEG_HOXA9_tag <- unique(wright_DEG_HOXA9_tag)
+wright_DEG_HOXA9_tag_mm <- ortho_genes$mmusculus_homolog_ensembl_gene[ortho_genes$ensembl_gene_id %in% wright_DEG_HOXA9_tag]
+wright_DEG_HOXA9_tag_mm2 <- ortho$mmusculus_homolog_ensembl_gene[ortho$ensembl_gene_id %in% wright_DEG_HOXA9_tag]
+
+
+# add Pathway from Huntly for meis1 target
+Meis1_target <- read_excel(path = "External_Data/Huntly_paper/1-s2.0-S0006497122084944-BLOOD_BLD-2022-016528R1-mmc5.xlsx", 
+                           sheet = "MEIS1-Targets 329")
+Meis1_target_down_ensID <- unique(ortho$mmusculus_homolog_ensembl_gene[toupper(ortho$external_gene_name) %in% toupper(Meis1_target$`329 MEIS1 direct targets gene_name`[Meis1_target$`log2FoldChange MEIS1Vs NT` < 0])])
+Meis1_target_up_ensID <- unique(ortho$mmusculus_homolog_ensembl_gene[toupper(ortho$external_gene_name) %in% toupper(Meis1_target$`329 MEIS1 direct targets gene_name`[Meis1_target$`log2FoldChange MEIS1Vs NT` > 0])])
+Meis1_Hoxa9_common <- read_excel(path = "External_Data/Huntly_paper/1-s2.0-S0006497122084944-BLOOD_BLD-2022-016528R1-mmc5.xlsx",
+                                 sheet = "MEIS1-HOXA9 common")
+Meis1_Hoxa9_common_ensID <- unique(ortho$mmusculus_homolog_ensembl_gene[toupper(ortho$external_gene_name) %in% toupper(Meis1_Hoxa9_common$`Common in MEIS1 target genes and HOXA9 Target Genes`)])
+Meis1_Hoxa9_common_down_ensID <-  intersect(Meis1_Hoxa9_common_ensID, Meis1_target_down_ensID)
+Meis1_Hoxa9_common_up_ensID <-  intersect(Meis1_Hoxa9_common_ensID, Meis1_target_up_ensID)
+# load DEG from SAFB-cripr vs Ctrl, FDR <= 0.01
+SAFB_CRISPR_Huntly <- read_excel(path = "External_Data/Huntly_paper/1-s2.0-S0006497122084944-BLOOD_BLD-2022-016528R1-mmc3.xlsx", 
+                                 sheet = "SAFB-Cr-DEG 0.01 FDR", skip = 1)
+SAFB_CRISPR_Huntly_down <- SAFB_CRISPR_Huntly %>% filter(log2FoldChange <= 0) %>% select(Gene)
+SAFB_CRISPR_Huntly_down_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$ensembl_gene_id %in% SAFB_CRISPR_Huntly_down$Gene]
+SAFB_CRISPR_Huntly_up <- SAFB_CRISPR_Huntly %>% filter(log2FoldChange >= 0) %>% select(Gene)
+SAFB_CRISPR_Huntly_up_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$ensembl_gene_id %in% SAFB_CRISPR_Huntly_up$Gene]
+SAFB_CRISPR_Huntly_down_FC1.2 <- SAFB_CRISPR_Huntly %>% filter(log2FoldChange <= -log2(1.2)) %>% select(Gene)
+SAFB_CRISPR_Huntly_down_FC1.2_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$ensembl_gene_id %in% SAFB_CRISPR_Huntly_down_FC1.2$Gene]
+SAFB_CRISPR_Huntly_up_FC1.2 <- SAFB_CRISPR_Huntly %>% filter(log2FoldChange >= log2(1.2)) %>% select(Gene)
+SAFB_CRISPR_Huntly_up_FC1.2_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$ensembl_gene_id %in% SAFB_CRISPR_Huntly_up_FC1.2$Gene]
+
+# load DEG from HOXA9-cripr vs Ctrl, FDR <= 0.01
+HOXA9_CRISPR_Huntly <- read_excel(path = "External_Data/Huntly_paper/1-s2.0-S0006497122084944-BLOOD_BLD-2022-016528R1-mmc3.xlsx", 
+                                  sheet = "HOXA9-Cr-DEG 0.01FDR", skip = 1)
+HOXA9_CRISPR_Huntly_down <- HOXA9_CRISPR_Huntly %>% filter(`log2FoldChange (Hg5/NT)` <= 0) %>% select(Gene)
+HOXA9_CRISPR_Huntly_down_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$ensembl_gene_id %in% HOXA9_CRISPR_Huntly_down$Gene]
+HOXA9_CRISPR_Huntly_up <- HOXA9_CRISPR_Huntly %>% filter(`log2FoldChange (Hg5/NT)` >= 0) %>% select(Gene)
+HOXA9_CRISPR_Huntly_up_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$ensembl_gene_id %in% HOXA9_CRISPR_Huntly_up$Gene]
+
+
+# create the custom pathways
+custom_pathways <- list("Slany Hoxa9 activated" = hoxa9_activated_ensID,
+                        "Slany Hoxa9 repressed" = hoxa9_repressed_ensID,
+                        "Slany Hoxa9-MLLENL activated" = inter_hoxa9_activated_ensID,
+                        "Slany Hoxa9-MLLENL repressed" = inter_hoxa9_repressed_ensID,
+                        "Slany ChIPseq mouse promoter" = unique(mm_Chip$`Nearest Ensembl`[grep(pattern = "promoter", mm_Chip$Annotation)]),
+                        "Slany ChIPseq human promoter" = unique(ortho_genes_prom$mmusculus_homolog_ensembl_gene),
+                        "Slany Meis1 induced" = Meis1_induced_ensID,
+                        "Slany Meis1 repressed" = Meis1_repressed_ensID,
+                        "Slany Meis1 Hoxa9 up comp" = Meis1_Hoxa9_up_comp_ensID,
+                        "Slany Meis1 Hoxa9 down comp" = Meis1_Hoxa9_down_comp_ensID,
+                        "Human Pds5a_KO up" = human_Pds5a_KO_up_ensID,
+                        "Human Pds5a_KO down" = human_Pds5a_KO_down_ensID,
+                        "Human Pds5b_KO up" = human_Pds5b_KO_up_ensID,
+                        "Human Pds5b_KO down" = human_Pds5b_KO_down_ensID,
+                        "Wright inactiv HOXA9" = unique(wright_DEG_HOXA9_inac_mm),
+                        "Wright tag HOXA9" = unique(wright_DEG_HOXA9_tag_mm2),
+                        "Huntly Meis1 target down" = Meis1_target_down_ensID,
+                        "Huntly Meis1 target up" = Meis1_target_up_ensID,
+                        "Huntly Meis1-Hoxa9 common down" = Meis1_Hoxa9_common_down_ensID,
+                        "Huntly Meis1-Hoxa9 common up" = Meis1_Hoxa9_common_up_ensID,
+                        "Huntly Hoxa9 down"= HOXA9_CRISPR_Huntly_down_mmEnsID,
+                        "Huntly Hoxa9 up"= HOXA9_CRISPR_Huntly_up_mmEnsID,
+                        "Huntly Safb down" = SAFB_CRISPR_Huntly_down_mmEnsID,
+                        "Huntly Safb up"= SAFB_CRISPR_Huntly_up_mmEnsID,
+                        "Huntly Safb down FC 1.2" = SAFB_CRISPR_Huntly_down_FC1.2_mmEnsID,
+                        "Huntly Safb up FC 1.2"= SAFB_CRISPR_Huntly_up_FC1.2_mmEnsID,
+                        "Zuber MLLAF9 inhib down" = Zuber_MLLAF9_putative_down_ensID, 
+                        "Zuber MLLAF9 inhib up" = Zuber_MLLAF9_putative_up_ensID,
+                        "Zuber Myb supp down" = Zuber_Myb_supp_down_ensID, 
+                        "Zuber Myb supp up" = Zuber_Myb_supp_up_ensID
+)# see to include common genes between Hoxa9 target's Slany and Huntly
+
+
+### perform the custom GSEA -------------------------------------------------
+
+# create the output directory for the custom GSEA
+Dir_custom <- create_dir(path = "Output/DEA/GSEA_custom") # based on GSEA formula
+
+# create the list of genes for GSEA
+rank_val = fits$Pds5avsRenilla$table$logFC / abs(fits$Pds5avsRenilla$table$logFC) * -log10(fits$Pds5avsRenilla$table$PValue)
+id_sort = order(rank_val, decreasing = T) #id_sort = order(fits[[name]]$table$logFC, decreasing = T)
+table_GSEA = fits[[name]]$table[id_sort,]
+geneList_GSEA = rank_val[id_sort] # geneList_GSEA = table_GSEA$logFC
+names(geneList_GSEA) = rownames(table_GSEA)
+  
+# perform the custom GSEA
+getGSEA_custom(custom_pathways = custom_pathways, geneList_GSEA = geneList_GSEA,
+               Dir_custom = Dir_custom, name = name)
+  
+# remove genes with unknown associated proteins (names starting with Gm)
+kept_genes <- mouse_genes$ensembl_gene_id[grep(pattern = "^Gm", mouse_genes$external_gene_name, invert = T)]
+geneList_GSEA = geneList_GSEA[names(geneList_GSEA) %in% kept_genes] 
+  
+# update the tmp_dir
+tmp_dir = paste0(Dir_custom, "_wo_Gm_genes")
+  
+# perform the custom GSEA
+getGSEA_custom(custom_pathways = custom_pathways, geneList_GSEA = geneList_GSEA,
+               Dir_custom = tmp_dir, name = name)
+  
 
 
 # export the DEG in one excel file -------------------------------------------------
