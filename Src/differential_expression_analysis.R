@@ -130,6 +130,13 @@ myPalette2 <-  c('#e6194b', '#4363d8', '#3cb44b', '#984EA3', '#f58231', '#ffe119
 mart <- biomaRt::useMart(biomart = "ENSEMBL_MART_ENSEMBL",
                          dataset = "mmusculus_gene_ensembl")
 
+# select the gene names
+master_list_Crispr <- c("Baz1a", "Cd300lb", "Cd37", "Cd63", "Chd9", "Cnbp", "Dgkg",
+                        "Dsp", "Epha7", "Erlin1", "Esco2", "Fgr", "Gas7", "Gfi1",
+                        "Hipk3", "Hoxa9", "Hpgd", "Igf2bp3", "Inppl1", 
+                        "Meis1", "Nipbl", "Nrg4", "Nxt2", "Olfm4", "Pbx3", "Pde3b",
+                        "Pds5a", "Pecam1", "Rev1", "Rnf220", "Sgk3", "Sh3kbp1", 
+                        "Slc38a1", "Tln1", "Tm7sf3", "Tsc22d2", "Vcam1")
 
 
 # prepare the DGEList object -----------------------------------------
@@ -424,6 +431,8 @@ for(name in names(fits)){
 
 
 
+
+
 # export the DEG in one excel file -------------------------------------------------
 
 
@@ -501,3 +510,6 @@ draw_VennDiagram(x = list(na.omit(toupper(list_RNAseq$external_gene_name[list_RN
 volc <- getVolcanoplot(fits$Pds5avsRenilla)
 saveFigures(fileName = "volcanoplot_Pds5avsRenilla", ggplot = volc, dirPlot = "Output/DEA/Plot/", A4 = T)
 
+# create the volcanoplot based on the final crispr-cas9 list
+volc <- getVolcanoplot(fits$Pds5avsRenilla, genes = master_list_Crispr)
+saveFigures(fileName = "volcanoplot_final_crisprList_Pds5avsRenilla", ggplot = volc, dirPlot = "Output/DEA/Plot/", A4 = T)
