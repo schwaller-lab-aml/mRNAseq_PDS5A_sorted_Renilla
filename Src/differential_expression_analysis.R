@@ -428,6 +428,40 @@ for(name in names(fits)){
   
 }   
 
+## perform the GSEA with Camera -------------------------------------------------
+# source https://github.com/Ariwor/RNA-seq-edgeR-CAMERA/blob/master/DEA_edgeR_CAMERA.Rmd
+# main source: https://bioconductor.org/packages/release/workflows/vignettes/RNAseq123/inst/doc/limmaWorkflow.html#gene-set-testing-with-camera
+
+# create the index for the C5 Gene Set 
+index_DEA <- ids2indices(Mm.c5, id=dge2$genes$ENTREZID)
+
+# Additional preparation
+# create the voom result
+v_dge2 <- voom(dge2)
+
+# Store statistically significant genes by p-value (can also do by logFC with the argument sort.by = "logFC")
+#DEG_Pds5avsRenilla <- topTags(fits$Pds5avsRenilla, n=nrow(fits$Pds5avsRenilla), p.value = 0.05)
+#entrez_ids_DEG_Pds5avsRenilla <- na.omit(DEG_Pds5avsRenilla$table$ENTREZID)
+#DEG_Pds5avsRenilla_count_matrix <- matrix(nrow=length(entrez_ids_DEG_Pds5avsRenilla),ncol=ncol(log2cpm))
+
+#for(i in 1:length(entrez_ids_DEG_Pds5avsRenilla)){
+#  DEG_Pds5avsRenilla_count_matrix[i,] <- log2cpm[which(rownames(log2cpm)==entrez_ids_pval_lrt_1[i]),]
+#}
+#rownames(DEA_1_2_count_matrix) <- DEA_1_2_pval_lrt_1$table$SYMBOL
+#colnames(DEA_1_2_count_matrix) <- headers_heatmap_new
+
+# Use CAMERA
+cam_result <- camera(y = v_dge2, index_DEA)
+cam_result$pathway = rownames(cam_result)
+
+# create the output directory for the Camera result
+outDir_CAMERA <- create_dir(file.path(out_dir, "CAMERA"))
+
+# save the result in excel files
+write_xlsx(list("all" = cam_result, 
+                "FDR <= 5%" = cam_result[cam_result$FDR <= 0.05, ]), 
+           path = file.path(outDir_CAMERA, "CAMERA_result.xlsx"))
+
 
 ## prepare the custom GSEA -------------------------------------------------
 
