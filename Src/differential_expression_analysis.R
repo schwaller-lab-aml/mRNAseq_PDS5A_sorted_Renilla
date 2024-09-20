@@ -802,7 +802,7 @@ make_bold_names <- function(mat, rc_fun, rc_names) {
 }
 
 # function to get the heatmap
-getHeatmap <- function(cpm_table, list_genes, sampleCol, fontsize_row = 6){
+getHeatmap <- function(cpm_table, list_genes, sampleCol, fontsize_row = 6, genes){
   
   
   # create the subtable
@@ -824,15 +824,21 @@ getHeatmap <- function(cpm_table, list_genes, sampleCol, fontsize_row = 6){
                                 fontsize_row=fontsize_row,
                                 #cellheight=10,
                                 #cellwidth=10,
-                                annotation_col = sampleCol)
-  
-  #                               labels_row = make_bold_names(mat_val_red, rownames, second_validation))
+                                annotation_col = sampleCol,
+                                labels_row = make_bold_names(subtable, rownames, genes))
   
   
   # return the heatmap
   return(heatmap)
   
 }
+
+# create the gene list of interest
+genes_hiC <- c("Hoxa9", "Hoxa10", "Meis1", "Pax5", "Pbx3", "Hoxa1", "Hoxa2", 
+               "Pbx2", "Erg", "Spi", "Jun", "Nfil3", "Cebpa", "Gata1", "Gata2", 
+               "Ctcf", "Myb", "Runx1", "Runx2", "Mef2c", "Myc")
+
+
 
 
 
@@ -853,17 +859,17 @@ cpm_table <- cpm(dge2)
 
 # save the heatmap for DEG common with HOXA9 and Meis1
 pdf(file =  file.path(outdir_heatmap, "Heatmap_DEG_Hoxa9_Meis1.pdf"), width = 10, height = 10)
-getHeatmap(cpm_table = cpm_table, list_genes = list_Meis1_Hoxa9_DEG, sampleCol = sampleCol)
+getHeatmap(cpm_table = cpm_table, list_genes = list_Meis1_Hoxa9_DEG, sampleCol = sampleCol, genes = genes_hiC)
 dev.off()
 
 # save the heatmap for DEG common with HOXA9 and Meis1
 pdf(file =  file.path(outdir_heatmap, "Heatmap_DEG_Hoxa9_activated.pdf"), width = 10, height = 10)
-getHeatmap(cpm_table = cpm_table, list_genes = list_Hoxa9_act_DEG, sampleCol = sampleCol, fontsize_row = 1)
+getHeatmap(cpm_table = cpm_table, list_genes = list_Hoxa9_act_DEG, sampleCol = sampleCol, fontsize_row = 1, genes = genes_hiC)
 dev.off()
 
 # save the heatmap for DEG common with HOXA9 and Meis1
 pdf(file =  file.path(outdir_heatmap, "Heatmap_DEG_Meis1_induced.pdf"), width = 10, height = 10)
-getHeatmap(cpm_table = cpm_table, list_genes = list_Meis1_ind_DEG, sampleCol = sampleCol, fontsize_row = 3)
+getHeatmap(cpm_table = cpm_table, list_genes = list_Meis1_ind_DEG, sampleCol = sampleCol, fontsize_row = 3, genes = genes_hiC)
 dev.off()
 
 
@@ -871,16 +877,16 @@ dev.off()
 
 # save the heatmap for DEG common with HOXA9 and Meis1
 pdf(file =  file.path(outdir_heatmap, "Heatmap_DEG_Hoxa9_Meis1_rep.pdf"), width = 10, height = 10)
-getHeatmap(cpm_table = cpm_table, list_genes = list_Meis1_Hoxa9_rep_DEG, sampleCol = sampleCol, fontsize_row = 10)
+getHeatmap(cpm_table = cpm_table, list_genes = list_Meis1_Hoxa9_rep_DEG, sampleCol = sampleCol, fontsize_row = 10, genes = genes_hiC)
 dev.off()
 
 # save the heatmap for DEG common with HOXA9 and Meis1
 pdf(file =  file.path(outdir_heatmap, "Heatmap_DEG_Hoxa9_repressed.pdf"), width = 10, height = 10)
-getHeatmap(cpm_table = cpm_table, list_genes = list_Hoxa9_rep_DEG, sampleCol = sampleCol, fontsize_row = 1)
+getHeatmap(cpm_table = cpm_table, list_genes = list_Hoxa9_rep_DEG, sampleCol = sampleCol, fontsize_row = 1, genes = genes_hiC)
 dev.off()
 
 
 # save the heatmap for DEG common with HOXA9 and Meis1
 pdf(file =  file.path(outdir_heatmap, "Heatmap_DEG_Meis1_repressed.pdf"), width = 10, height = 10)
-getHeatmap(cpm_table = cpm_table, list_genes = list_Meis1_rep_DEG, sampleCol = sampleCol, fontsize_row = 9)
+getHeatmap(cpm_table = cpm_table, list_genes = list_Meis1_rep_DEG, sampleCol = sampleCol, fontsize_row = 9, genes = genes_hiC)
 dev.off()
