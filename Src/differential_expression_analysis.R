@@ -12,6 +12,8 @@ library(xlsx)
 library(readxl)
 library(writexl)
 library(tidyverse)
+library(pheatmap)
+library(RColorBrewer)
 
 ## load the functions -----------------------------------------
 source("Src/DE_functions.R")
@@ -728,9 +730,6 @@ for(name in names(fits)){
 
 
 
-
-
-
 # comparison with the first RNAseq -------------------------------------------------
 
 # create the output directory
@@ -773,3 +772,115 @@ saveFigures(fileName = "volcanoplot_Pds5avsRenilla", ggplot = volc, dirPlot = "O
 # create the volcanoplot based on the final crispr-cas9 list
 volc <- getVolcanoplot(fits$Pds5avsRenilla, genes = master_list_Crispr)
 saveFigures(fileName = "volcanoplot_final_crisprList_Pds5avsRenilla", ggplot = volc, dirPlot = "Output/DEA/Plot/", A4 = T)
+
+
+
+# create heatmap for DEG against the Slany's list -------------------------------------------------
+
+
+## load the gene lists -------------------------------------------------
+
+# extract the DEGs
+DEG_Pds5a_day3 <- topTags(fits$Pds5avsRenilla, n = nrow(fits$Pds5avsRenilla), p.value = 0.05)
+
+
+# create the output directory for the heatmap
+outdir_heatmap <- create_dir(path = "Output/DEA/Plot/Heatmap")
+
+# Athimed's function to change the gene name of interest as bold
+make_bold_names <- function(mat, rc_fun, rc_names) {
+  bold_names <- rc_fun(mat)
+  ids <- rc_names %>% match(rc_fun(mat))
+  ids %>%
+    walk(
+      function(i)
+        bold_names[i] <<-
+        bquote(bold(.(rc_fun(mat)[i]))) %>%
+        as.expression()
+    )
+  bold_names
+}
+
+# function to get the heatmap
+getHeatmap <- function(cpm_table, list_genes, sampleCol, fontsize_row = 6){
+  
+  
+  # create the subtable
+  subtable <- cpm_table[list_genes, ]
+  
+  # change the gene names (use symbol names)
+  tmp_genes <- mouse_genes %>% dplyr::filter(ensembl_gene_id %in% rownames(subtable)) %>% select(ensembl_gene_id,external_gene_name) %>% distinct
+  rownames(tmp_genes) = tmp_genes$ensembl_gene_id
+  tmp_genes <- tmp_genes[rownames(subtable), ] 
+  rownames(subtable) = tmp_genes$external_gene_name
+  
+  # source from https://github.com/Madrak1984/scrnaseq_amandine_d10_d60_remapping_starsolo/blob/main/Src/Athimed_code/LSC_GMP_figures.R
+  # line 592
+  # draw the heatmap
+  heatmap <- pheatmap::pheatmap(subtable, 
+                                scale = "row",
+                                color=colorRampPalette(rev(brewer.pal(n = 11, name = "RdBu")))(100),
+                                border_color= 'white',
+                                fontsize_row=fontsize_row,
+                                #cellheight=10,
+                                #cellwidth=10,
+                                annotation_col = sampleCol)
+  
+  #                               labels_row = make_bold_names(mat_val_red, rownames, second_validation))
+  
+  
+  # return the heatmap
+  return(heatmap)
+  
+}
+
+
+
+# select the DEGs in common wth HOXA9_activated and MEIS1_induced
+list_Hoxa9_act_DEG <- intersect(DEG_Pds5a_day3$table$GENEID, hoxa9_activated_ensID)
+list_Meis1_ind_DEG <- intersect(DEG_Pds5a_day3$table$GENEID, Meis1_induced_ensID)
+list_Meis1_Hoxa9_DEG <- intersect(list_Hoxa9_act_DEG, list_Meis1_ind_DEG)
+list_Hoxa9_rep_DEG <- intersect(DEG_Pds5a_day3$table$GENEID, hoxa9_repressed_ensID)
+list_Meis1_rep_DEG <- intersect(DEG_Pds5a_day3$table$GENEID, Meis1_repressed_ensID)
+list_Meis1_Hoxa9_rep_DEG <- intersect(list_Hoxa9_rep_DEG, list_Meis1_rep_DEG)
+
+# create the sampleCol
+sampleCol <- dge2$samples %>% select(group)
+sampleCol$group = sapply(as.vector(sampleCol$group), function(x)strsplit(x, split = "_")[[1]][1])
+
+# create the table for the cpm
+cpm_table <- cpm(dge2)
+
+# save the heatmap for DEG common with HOXA9 and Meis1
+pdf(file =  file.path(outdir_heatmap, "Heatmap_DEG_Hoxa9_Meis1.pdf"), width = 10, height = 10)
+getHeatmap(cpm_table = cpm_table, list_genes = list_Meis1_Hoxa9_DEG, sampleCol = sampleCol)
+dev.off()
+
+# save the heatmap for DEG common with HOXA9 and Meis1
+pdf(file =  file.path(outdir_heatmap, "Heatmap_DEG_Hoxa9_activated.pdf"), width = 10, height = 10)
+getHeatmap(cpm_table = cpm_table, list_genes = list_Hoxa9_act_DEG, sampleCol = sampleCol, fontsize_row = 1)
+dev.off()
+
+# save the heatmap for DEG common with HOXA9 and Meis1
+pdf(file =  file.path(outdir_heatmap, "Heatmap_DEG_Meis1_induced.pdf"), width = 10, height = 10)
+getHeatmap(cpm_table = cpm_table, list_genes = list_Meis1_ind_DEG, sampleCol = sampleCol, fontsize_row = 3)
+dev.off()
+
+
+
+
+# save the heatmap for DEG common with HOXA9 and Meis1
+pdf(file =  file.path(outdir_heatmap, "Heatmap_DEG_Hoxa9_Meis1_rep.pdf"), width = 10, height = 10)
+getHeatmap(cpm_table = cpm_table, list_genes = list_Meis1_Hoxa9_rep_DEG, sampleCol = sampleCol, fontsize_row = 10)
+dev.off()
+
+# save the heatmap for DEG common with HOXA9 and Meis1
+pdf(file =  file.path(outdir_heatmap, "Heatmap_DEG_Hoxa9_repressed.pdf"), width = 10, height = 10)
+getHeatmap(cpm_table = cpm_table, list_genes = list_Hoxa9_rep_DEG, sampleCol = sampleCol, fontsize_row = 1)
+dev.off()
+
+
+# save the heatmap for DEG common with HOXA9 and Meis1
+pdf(file =  file.path(outdir_heatmap, "Heatmap_DEG_Meis1_repressed.pdf"), width = 10, height = 10)
+getHeatmap(cpm_table = cpm_table, list_genes = list_Meis1_rep_DEG, sampleCol = sampleCol, fontsize_row = 9)
+dev.off()
