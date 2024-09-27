@@ -14,6 +14,8 @@ library(writexl)
 library(tidyverse)
 library(pheatmap)
 library(RColorBrewer)
+library(ggVennDiagram)
+
 
 ## load the functions -----------------------------------------
 source("Src/DE_functions.R")
@@ -509,10 +511,10 @@ ortho_genes_prom <-  ortho[ortho$ensembl_gene_id %in% genes_hs_Chip_prom, ]
 # load the RNAseq results
 hoxa9_activated <- read_excel(path = "External_Data/Slany_paper/Hoxa9/ba025866-suppl4.xlsx", 
                               sheet = "Hoxa9_activated")
-hoxa9_activated_ensID <- unique(ortho$mmusculus_homolog_ensembl_gene[ortho$mmusculus_homolog_associated_gene_name %in% hoxa9_activated$gene_short_name])
+hoxa9_activated_ensID <- unique(ortho$mmusculus_homolog_ensembl_gene[toupper(ortho$mmusculus_homolog_associated_gene_name) %in% toupper(hoxa9_activated$gene_short_name)])
 hoxa9_repressed <- read_excel(path = "External_Data/Slany_paper/Hoxa9/ba025866-suppl4.xlsx", 
                               sheet = "Hoxa9_repressed")
-hoxa9_repressed_ensID <- unique(ortho$mmusculus_homolog_ensembl_gene[ortho$mmusculus_homolog_associated_gene_name %in% hoxa9_repressed$gene_short_name])
+hoxa9_repressed_ensID <- unique(ortho$mmusculus_homolog_ensembl_gene[toupper(ortho$mmusculus_homolog_associated_gene_name) %in% toupper(hoxa9_repressed$gene_short_name)])
 
 
 
@@ -890,3 +892,180 @@ dev.off()
 pdf(file =  file.path(outdir_heatmap, "Heatmap_DEG_Meis1_repressed.pdf"), width = 10, height = 10)
 getHeatmap(cpm_table = cpm_table, list_genes = list_Meis1_rep_DEG, sampleCol = sampleCol, fontsize_row = 9, genes = genes_hiC)
 dev.off()
+
+
+
+# create the data frame to save all information -------------------------------------------------
+
+# select all genes
+all_genes <- unique(list_RNAseq$GENEID, list_RNAseq_sorted_2$GENEID)
+
+# create the data.frame
+dt_genes_result <- data.frame("Genes" = all_genes, 
+                              "RN2" = F,
+                              "HA_HOXA9_RN2" = F)
+
+# update the count for the dt_genes_result
+dt_genes_result$RN2[dt_genes_result$Genes %in% list_RNAseq$GENEID[list_RNAseq$FDR <= 0.05 & list_RNAseq$logFC > 0]] = "Up"
+dt_genes_result$RN2[dt_genes_result$Genes %in% list_RNAseq$GENEID[list_RNAseq$FDR <= 0.05 & list_RNAseq$logFC < 0]] = "Down"
+dt_genes_result$HA_HOXA9_RN2[dt_genes_result$Genes %in% list_RNAseq_sorted_2$GENEID[list_RNAseq_sorted_2$FDR <= 0.05 & list_RNAseq_sorted_2$logFC > 0]] = "Up"
+dt_genes_result$HA_HOXA9_RN2[dt_genes_result$Genes %in% list_RNAseq_sorted_2$GENEID[list_RNAseq_sorted_2$FDR <= 0.05 & list_RNAseq_sorted_2$logFC < 0]] = "Down"
+
+# add the results from the pathways
+dt_genes_result$Meis1_induced_result = NA
+dt_genes_result$Meis1_repressed_result = NA
+dt_genes_result$Hoxa9_activated_result = NA
+dt_genes_result$Hoxa9_repressed_result = NA
+
+# merge with gene information
+dt_genes_result = merge(x = dt_genes_result, y = mouse_genes[, c(1,3)], 
+                        by.x = "Genes", by.y = "ensembl_gene_id")
+
+# update the results from the pathways
+dt_genes_result$Meis1_induced_result = toupper(dt_genes_result$external_gene_name) %in% toupper(Meis1_induced$...5)
+dt_genes_result$Meis1_repressed_result = toupper(dt_genes_result$external_gene_name) %in% toupper(Meis1_repressed$...5)
+dt_genes_result$Hoxa9_activated_result = toupper(dt_genes_result$external_gene_name) %in% toupper(hoxa9_activated$gene_short_name)
+dt_genes_result$Hoxa9_repressed_result = toupper(dt_genes_result$external_gene_name) %in% toupper(hoxa9_repressed$gene_short_name)
+
+
+# comparison between the RNAseq datasets
+list_DEGs <- list("RN2" = dt_genes_result$external_gene_name[!grepl(pattern = "FALSE", x = dt_genes_result$RN2)],
+                  "HA-HOXA9_RN2" = dt_genes_result$external_gene_name[!grepl(pattern = "FALSE", x = dt_genes_result$HA_HOXA9_RN2)])
+venn <- ggVennDiagram(list_DEGs, label_alpha = 0, label = "count") +
+  theme(legend.position = "none") + scale_fill_gradient(low="grey90",high = "red")
+venn
+saveFigures("comparisons_DEGs_RNAseq", ggplot = venn, dirPlot = out_dir_comp)
+
+list_DEGs <- list("RN2" = dt_genes_result$external_gene_name[grepl(pattern = "Up", x = dt_genes_result$RN2)],
+                  "HA-HOXA9_RN2" = dt_genes_result$external_gene_name[grepl(pattern = "Up", x = dt_genes_result$HA_HOXA9_RN2)])
+venn <- ggVennDiagram(list_DEGs, label_alpha = 0, label = "count") +
+  theme(legend.position = "none") + scale_fill_gradient(low="grey90",high = "red")
+venn
+saveFigures("comparisons_DEGs_RNAseq_up", ggplot = venn, dirPlot = out_dir_comp)
+
+list_DEGs <- list("RN2" = dt_genes_result$external_gene_name[grepl(pattern = "Down", x = dt_genes_result$RN2)],
+                  "HA-HOXA9_RN2" = dt_genes_result$external_gene_name[grepl(pattern = "Down", x = dt_genes_result$HA_HOXA9_RN2)])
+venn <- ggVennDiagram(list_DEGs, label_alpha = 0, label = "count") +
+  theme(legend.position = "none") + scale_fill_gradient(low="grey90",high = "red")
+venn
+saveFigures("comparisons_DEGs_RNAseq_down", ggplot = venn, dirPlot = out_dir_comp)
+
+list_DEGs <- list("RN2_down" = dt_genes_result$external_gene_name[grepl(pattern = "Down", x = dt_genes_result$RN2)],
+                  "HA-HOXA9_RN2_down" = dt_genes_result$external_gene_name[grepl(pattern = "Down", x = dt_genes_result$HA_HOXA9_RN2)],
+                  "RN2_up" = dt_genes_result$external_gene_name[grepl(pattern = "Up", x = dt_genes_result$RN2)],
+                  "HA-HOXA9_RN2_up" = dt_genes_result$external_gene_name[grepl(pattern = "Up", x = dt_genes_result$HA_HOXA9_RN2)])
+venn <- ggVennDiagram(list_DEGs, label_alpha = 0, label = "count") +
+  theme(legend.position = "none") + scale_fill_gradient(low="grey90",high = "red")
+venn
+saveFigures("comparisons_DEGs_RNAseq_down_up", ggplot = venn, dirPlot = out_dir_comp)
+
+
+
+# comparison with the Slany list genes for Hoxa9
+list_DEGs <- list("RN2" = dt_genes_result$external_gene_name[!grepl(pattern = "FALSE", x = dt_genes_result$RN2)],
+                  "Hoxa9_rep" = dt_genes_result$external_gene_name[dt_genes_result$Hoxa9_repressed_result],
+                  "Hoxa9_act" = dt_genes_result$external_gene_name[dt_genes_result$Hoxa9_activated_result])
+venn <- ggVennDiagram(list_DEGs, label_alpha = 0, label = "count") +
+  theme(legend.position = "none") + scale_fill_gradient(low="grey90",high = "red")
+venn
+saveFigures("comparisons_DEGs_RN2_Hoxa9", ggplot = venn, dirPlot = out_dir_comp)
+
+list_DEGs <- list("RN2" = dt_genes_result$external_gene_name[grepl(pattern = "Up", x = dt_genes_result$RN2)],
+                  "Hoxa9_rep" = dt_genes_result$external_gene_name[dt_genes_result$Hoxa9_repressed_result],
+                  "Hoxa9_act" = dt_genes_result$external_gene_name[dt_genes_result$Hoxa9_activated_result])
+venn <- ggVennDiagram(list_DEGs, label_alpha = 0, label = "count") +
+  theme(legend.position = "none") + scale_fill_gradient(low="grey90",high = "red")
+venn
+saveFigures("comparisons_DEGs_RN2_Hoxa9_Up", ggplot = venn, dirPlot = out_dir_comp)
+
+
+list_DEGs <- list("RN2" = dt_genes_result$external_gene_name[grepl(pattern = "Down", x = dt_genes_result$RN2)],
+                  "Hoxa9_rep" = dt_genes_result$external_gene_name[dt_genes_result$Hoxa9_repressed_result],
+                  "Hoxa9_act" = dt_genes_result$external_gene_name[dt_genes_result$Hoxa9_activated_result])
+venn <- ggVennDiagram(list_DEGs, label_alpha = 0, label = "count") +
+  theme(legend.position = "none") + scale_fill_gradient(low="grey90",high = "red")
+venn
+saveFigures("comparisons_DEGs_RN2_Hoxa9_Down", ggplot = venn, dirPlot = out_dir_comp)
+
+
+
+list_DEGs <- list("HA-HOXA9_RN2" = dt_genes_result$external_gene_name[!grepl(pattern = "FALSE", x = dt_genes_result$HA_HOXA9_RN2)],
+                  "Hoxa9_rep" = dt_genes_result$external_gene_name[dt_genes_result$Hoxa9_repressed_result],
+                  "Hoxa9_act" = dt_genes_result$external_gene_name[dt_genes_result$Hoxa9_activated_result])
+venn <- ggVennDiagram(list_DEGs, label_alpha = 0, label = "count") +
+  theme(legend.position = "none") + scale_fill_gradient(low="grey90",high = "red")
+venn
+saveFigures("comparisons_DEGs_HA-RN2_Hoxa9", ggplot = venn, dirPlot = out_dir_comp)
+
+list_DEGs <- list("HA-HOXA9_RN2" = dt_genes_result$external_gene_name[grepl(pattern = "Up", x = dt_genes_result$HA_HOXA9_RN2)],
+                  "Hoxa9_rep" = dt_genes_result$external_gene_name[dt_genes_result$Hoxa9_repressed_result],
+                  "Hoxa9_act" = dt_genes_result$external_gene_name[dt_genes_result$Hoxa9_activated_result])
+venn <- ggVennDiagram(list_DEGs, label_alpha = 0, label = "count") +
+  theme(legend.position = "none") + scale_fill_gradient(low="grey90",high = "red")
+venn
+saveFigures("comparisons_DEGs_HA-RN2_Hoxa9_Up", ggplot = venn, dirPlot = out_dir_comp)
+
+
+list_DEGs <- list("HA-HOXA9_RN2" = dt_genes_result$external_gene_name[grepl(pattern = "Down", x = dt_genes_result$HA_HOXA9_RN2)],
+                  "Hoxa9_rep" = dt_genes_result$external_gene_name[dt_genes_result$Hoxa9_repressed_result],
+                  "Hoxa9_act" = dt_genes_result$external_gene_name[dt_genes_result$Hoxa9_activated_result])
+venn <- ggVennDiagram(list_DEGs, label_alpha = 0, label = "count") +
+  theme(legend.position = "none") + scale_fill_gradient(low="grey90",high = "red")
+venn
+saveFigures("comparisons_DEGs_HA-RN2_Hoxa9_Down", ggplot = venn, dirPlot = out_dir_comp)
+
+
+
+
+# comparison with the Slany list genes for Meis1
+list_DEGs <- list("RN2" = dt_genes_result$external_gene_name[!grepl(pattern = "FALSE", x = dt_genes_result$RN2)],
+                  "Meis1_rep" = dt_genes_result$external_gene_name[dt_genes_result$Meis1_repressed_result],
+                  "Meis1_ind" = dt_genes_result$external_gene_name[dt_genes_result$Meis1_induced_result])
+venn <- ggVennDiagram(list_DEGs, label_alpha = 0, label = "count") +
+  theme(legend.position = "none") + scale_fill_gradient(low="grey90",high = "red")
+venn
+saveFigures("comparisons_DEGs_RN2_Meis1", ggplot = venn, dirPlot = out_dir_comp)
+
+list_DEGs <- list("RN2" = dt_genes_result$external_gene_name[grepl(pattern = "Up", x = dt_genes_result$RN2)],
+                  "Meis1_rep" = dt_genes_result$external_gene_name[dt_genes_result$Meis1_repressed_result],
+                  "Meis1_ind" = dt_genes_result$external_gene_name[dt_genes_result$Meis1_induced_result])
+venn <- ggVennDiagram(list_DEGs, label_alpha = 0, label = "count") +
+  theme(legend.position = "none") + scale_fill_gradient(low="grey90",high = "red")
+venn
+saveFigures("comparisons_DEGs_RN2_Meis1_Up", ggplot = venn, dirPlot = out_dir_comp)
+
+
+list_DEGs <- list("RN2" = dt_genes_result$external_gene_name[grepl(pattern = "Down", x = dt_genes_result$RN2)],
+                  "Meis1_rep" = dt_genes_result$external_gene_name[dt_genes_result$Meis1_repressed_result],
+                  "Meis1_ind" = dt_genes_result$external_gene_name[dt_genes_result$Meis1_induced_result])
+venn <- ggVennDiagram(list_DEGs, label_alpha = 0, label = "count") +
+  theme(legend.position = "none") + scale_fill_gradient(low="grey90",high = "red")
+venn
+saveFigures("comparisons_DEGs_RN2_Meis1_Down", ggplot = venn, dirPlot = out_dir_comp)
+
+
+
+list_DEGs <- list("HA-HOXA9_RN2" = dt_genes_result$external_gene_name[!grepl(pattern = "FALSE", x = dt_genes_result$HA_HOXA9_RN2)],
+                  "Meis1_rep" = dt_genes_result$external_gene_name[dt_genes_result$Meis1_repressed_result],
+                  "Meis1_ind" = dt_genes_result$external_gene_name[dt_genes_result$Meis1_induced_result])
+venn <- ggVennDiagram(list_DEGs, label_alpha = 0, label = "count") +
+  theme(legend.position = "none") + scale_fill_gradient(low="grey90",high = "red")
+venn
+saveFigures("comparisons_DEGs_HA-RN2_Meis1", ggplot = venn, dirPlot = out_dir_comp)
+
+list_DEGs <- list("HA-HOXA9_RN2" = dt_genes_result$external_gene_name[grepl(pattern = "Up", x = dt_genes_result$HA_HOXA9_RN2)],
+                  "Meis1_rep" = dt_genes_result$external_gene_name[dt_genes_result$Meis1_repressed_result],
+                  "Meis1_ind" = dt_genes_result$external_gene_name[dt_genes_result$Meis1_induced_result])
+venn <- ggVennDiagram(list_DEGs, label_alpha = 0, label = "count") +
+  theme(legend.position = "none") + scale_fill_gradient(low="grey90",high = "red")
+venn
+saveFigures("comparisons_DEGs_HA-RN2_Meis1_Up", ggplot = venn, dirPlot = out_dir_comp)
+
+
+list_DEGs <- list("HA-HOXA9_RN2" = dt_genes_result$external_gene_name[grepl(pattern = "Down", x = dt_genes_result$HA_HOXA9_RN2)],
+                  "Meis1_rep" = dt_genes_result$external_gene_name[dt_genes_result$Meis1_repressed_result],
+                  "Meis1_ind" = dt_genes_result$external_gene_name[dt_genes_result$Meis1_induced_result])
+venn <- ggVennDiagram(list_DEGs, label_alpha = 0, label = "count") +
+  theme(legend.position = "none") + scale_fill_gradient(low="grey90",high = "red")
+venn
+saveFigures("comparisons_DEGs_HA-RN2_Meis1_Down", ggplot = venn, dirPlot = out_dir_comp)
