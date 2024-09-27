@@ -2,6 +2,8 @@
 # done by Jonathan Seguin, DBM, UKBB
 # Tue Jul  2 11:27:34 2024
 # use of EdgeR for the DEA analysis: https://bioconductor.org/packages/release/bioc/vignettes/edgeR/inst/doc/intro.html
+#
+# important, use the second version of the DEA
 
 
 # prepare the working environment -----------------------------------------
@@ -108,6 +110,8 @@ getGSEA_custom <- function(custom_pathways, geneList_GSEA, Dir_custom, name){
   # save the fGSEA results
   write_xlsx(fgseaRes, path = file.path(plotDir_GSEA, paste0("GSEA_custom_result_", name, ".xlsx")))
 }
+
+
 
 
 ## create the object -----------------------------------------
@@ -334,7 +338,7 @@ saveRDS(fits, file=file.path(out_dir_rds, "edgeR_fits_results_DEA_2.rds"))
 # perform the pathway analysis -------------------------------------------------
 
 # load the fits
-fits <- readRDS(file = "Output/DEA/Rds/edgeR_fits_results_DEA.rds")
+fits <- readRDS(file = "Output/DEA/Rds/edgeR_fits_results_DEA_2.rds")
 
 
 ## perform the GSEA -------------------------------------------------
@@ -671,7 +675,8 @@ custom_pathways <- list("Slany Hoxa9 activated" = hoxa9_activated_ensID,
 ### perform the custom GSEA -------------------------------------------------
 
 # create the output directory for the custom GSEA
-Dir_custom <- create_dir(path = "Output/DEA/GSEA_custom") # based on GSEA formula
+Dir_custom <- create_dir(path = "Output/DEA/GSEA_custom_v2") # based on GSEA formula
+Dir_custom_DEG <- create_dir(path = "Output/DEA/GSEA_custom_v2_onlyDEG") # based on GSEA formula
 
 # create the list of genes for GSEA
 rank_val = fits$Pds5avsRenilla$table$logFC / abs(fits$Pds5avsRenilla$table$logFC) * -log10(fits$Pds5avsRenilla$table$PValue)
@@ -683,6 +688,16 @@ names(geneList_GSEA) = rownames(table_GSEA)
 # perform the custom GSEA
 getGSEA_custom(custom_pathways = custom_pathways, geneList_GSEA = geneList_GSEA,
                Dir_custom = Dir_custom, name = name)
+
+# select DEGs
+DEGs_Pds5avsrenilla <- topTags(fits$Pds5avsRenilla, n = nrow(fits$Pds5avsRenilla), p.value = 0.05)
+
+# reorder only the selected DEGs
+geneList_GSEA_DEG <- geneList_GSEA[names(geneList_GSEA) %in% DEGs_Pds5avsrenilla$table$GENEID]
+
+# perform the GSEA analyses only for DEGs for the custom pathways
+getGSEA_custom(custom_pathways = custom_pathways, geneList_GSEA = geneList_GSEA_DEG,
+               Dir_custom = Dir_custom_DEG, name = name)
   
 # remove genes with unknown associated proteins (names starting with Gm)
 kept_genes <- mouse_genes$ensembl_gene_id[grep(pattern = "^Gm", mouse_genes$external_gene_name, invert = T)]
@@ -740,7 +755,7 @@ out_dir_comp <- create_dir(path = file.path(out_dir, "Comparison_DEG"))
 # read the RNAseq tables
 list_RNAseq <- read_xlsx(path = "/Users/Jonathan/Documents/Jurg_team/Federica/mRNAseq_Pds5a_Renilla_2023/mRNAseq_PDS5a_experiment/Output/DEA/Result_removedSamples/Pds5avsRenilla_D3/DEGs_Pds5avsRenilla_D3.xlsx", sheet = 1)
 list_RNAseq_sorted <- read_xlsx(path = "/Users/Jonathan/Documents/Jurg_team/Federica/28062024_mRNAseq_sorted_Pds5a_Renilla/mRNAseq_PDS5A_sorted_Renilla/Output/DEA/Pds5avsRenilla/DEGs_Pds5avsRenilla.xlsx", sheet = 1)
-list_RNAseq_sorted_2 <- read_xlsx(path = "/Users/Jonathan/Documents/Jurg_team/Federica/28062024_mRNAseq_sorted_Pds5a_Renilla/mRNAseq_PDS5A_sorted_Renilla/Output/DEA/Pds5avsRenilla/DEGs_Pds5avsRenilla_2.xlsx", sheet = 1)
+list_RNAseq_sorted_2 <- read_xlsx(path = "/Users/Jonathan/Documents/Jurg_team/Federica/28062024_mRNAseq_sorted_Pds5a_Renilla/mRNAseq_PDS5A_sorted_Renilla/Output/DEA/Pds5avsRenilla/DEGs_Pds5avsRenilla_2.xlsx", sheet = 1) # must use this one
 
 # comparison for the RNAseq
 inter_RNAseq <- intersect(list_RNAseq_sorted$SYMBOL[list_RNAseq_sorted$FDR <= 0.05], list_RNAseq_sorted_2$SYMBOL[list_RNAseq_sorted_2$FDR <= 0.05])
