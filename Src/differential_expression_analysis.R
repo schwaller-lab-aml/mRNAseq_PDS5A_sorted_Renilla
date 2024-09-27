@@ -835,7 +835,9 @@ getHeatmap <- function(cpm_table, list_genes, sampleCol, fontsize_row = 6, genes
   rownames(tmp_genes) = tmp_genes$ensembl_gene_id
   tmp_genes <- tmp_genes[rownames(subtable), ] 
   rownames(subtable) = tmp_genes$external_gene_name
-  
+  # removed duplicated genes
+  subtable = subtable[!duplicated(rownames(subtable)),]
+
   # source from https://github.com/Madrak1984/scrnaseq_amandine_d10_d60_remapping_starsolo/blob/main/Src/Athimed_code/LSC_GMP_figures.R
   # line 592
   # draw the heatmap
@@ -858,7 +860,7 @@ getHeatmap <- function(cpm_table, list_genes, sampleCol, fontsize_row = 6, genes
 # create the gene list of interest
 genes_hiC <- c("Hoxa9", "Hoxa10", "Meis1", "Pax5", "Pbx3", "Hoxa1", "Hoxa2", 
                "Pbx2", "Erg", "Spi", "Jun", "Nfil3", "Cebpa", "Gata1", "Gata2", 
-               "Ctcf", "Myb", "Runx1", "Runx2", "Mef2c", "Myc")
+               "Ctcf", "Myb", "Runx1", "Runx2", "Mef2c", "Myc", "Flt3", "Npm1")
 
 
 # select the DEGs in common wth HOXA9_activated and MEIS1_induced
@@ -885,6 +887,11 @@ dev.off()
 pdf(file =  file.path(outdir_heatmap, "Heatmap_DEG_Hoxa9_activated.pdf"), width = 10, height = 10)
 getHeatmap(cpm_table = cpm_table, list_genes = list_Hoxa9_act_DEG, sampleCol = sampleCol, fontsize_row = 1, genes = genes_hiC)
 dev.off()
+
+
+# reduce the size of the heatmap
+# select only the Up DEGs
+list_RNAseq_sorted_2$
 
 # save the heatmap for DEG common with HOXA9 and Meis1
 pdf(file =  file.path(outdir_heatmap, "Heatmap_DEG_Meis1_induced.pdf"), width = 10, height = 10)
@@ -942,6 +949,29 @@ dt_genes_result$Meis1_repressed_result = toupper(dt_genes_result$external_gene_n
 dt_genes_result$Hoxa9_activated_result = toupper(dt_genes_result$external_gene_name) %in% toupper(hoxa9_activated$gene_short_name)
 dt_genes_result$Hoxa9_repressed_result = toupper(dt_genes_result$external_gene_name) %in% toupper(hoxa9_repressed$gene_short_name)
 
+
+# save the dt_genes_result in excel and rds files
+write_xlsx(list("common DEGs" = dt_genes_result[(dt_genes_result$RN2 != "FALSE") & (dt_genes_result$HA_HOXA9_RN2 != "FALSE"), ],
+                "HOXA9-MEIS1 act, DEGs" = dt_genes_result[(dt_genes_result$RN2 != "FALSE") & (dt_genes_result$HA_HOXA9_RN2 != "FALSE") & ((dt_genes_result$Meis1_induced_result)|(dt_genes_result$Hoxa9_activated_result)), ],
+                "HOXA9-MEIS1 rep, DEGs" = dt_genes_result[(dt_genes_result$RN2 != "FALSE") & (dt_genes_result$HA_HOXA9_RN2 != "FALSE") & ((dt_genes_result$Meis1_repressed_result)|(dt_genes_result$Hoxa9_repressed_result)), ]), 
+           path = file.path(out_dir_comp, "dt_genes_result.xlsx"))
+saveRDS(dt_genes_result, file = file.path(out_dir_comp, "dt_genes_result.rds"))
+
+
+# reduce the size of the heatmap
+# select only the Up DEGs
+list_Meis1_Hoxa9_DEG_red <- intersect(c(list_Meis1_Hoxa9_DEG, "MYC"), 
+                                    toupper(dt_genes_result$external_gene_name[(dt_genes_result$RN2 == "Down") & (dt_genes_result$HA_HOXA9_RN2 == "Down")]))
+
+
+# save the heatmap for DEG common with HOXA9 and Meis1
+pdf(file =  file.path(outdir_heatmap, "Heatmap_DEG_Hoxa9_activated_final.pdf"), width = 10, height = 10)
+getHeatmap(cpm_table = cpm_table, list_genes = list_Meis1_Hoxa9_DEG_red, sampleCol = sampleCol, fontsize_row = 8, genes = genes_hiC)
+dev.off()
+
+  
+  
+  
 
 # comparison between the DEGs
 list_DEGs <- list("all" = dt_genes_result$external_gene_name,
