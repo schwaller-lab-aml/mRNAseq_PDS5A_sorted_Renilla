@@ -785,7 +785,6 @@ saveFigures(fileName = "volcanoplot_final_crisprList_Pds5avsRenilla", ggplot = v
 # extract the DEGs
 DEG_Pds5a_day3 <- topTags(fits$Pds5avsRenilla, n = nrow(fits$Pds5avsRenilla), p.value = 0.05)
 
-
 # create the output directory for the heatmap
 outdir_heatmap <- create_dir(path = "Output/DEA/Plot/Heatmap")
 
@@ -847,9 +846,6 @@ genes_hiC <- c("Hoxa9", "Hoxa10", "Meis1", "Pax5", "Pbx3", "Hoxa1", "Hoxa2",
                "Ctcf", "Myb", "Runx1", "Runx2", "Mef2c", "Myc")
 
 
-
-
-
 # select the DEGs in common wth HOXA9_activated and MEIS1_induced
 list_Hoxa9_act_DEG <- intersect(toupper(DEG_Pds5a_day3$table$SYMBOL), toupper(hoxa9_activated$gene_short_name))
 list_Meis1_ind_DEG <- intersect(toupper(DEG_Pds5a_day3$table$SYMBOL), toupper(Meis1_induced$...5))
@@ -879,8 +875,6 @@ dev.off()
 pdf(file =  file.path(outdir_heatmap, "Heatmap_DEG_Meis1_induced.pdf"), width = 10, height = 10)
 getHeatmap(cpm_table = cpm_table, list_genes = list_Meis1_ind_DEG, sampleCol = sampleCol, fontsize_row = 3, genes = genes_hiC)
 dev.off()
-
-
 
 
 # save the heatmap for DEG common with HOXA9 and Meis1
@@ -932,6 +926,64 @@ dt_genes_result$Meis1_induced_result = toupper(dt_genes_result$external_gene_nam
 dt_genes_result$Meis1_repressed_result = toupper(dt_genes_result$external_gene_name) %in% toupper(Meis1_repressed$...5)
 dt_genes_result$Hoxa9_activated_result = toupper(dt_genes_result$external_gene_name) %in% toupper(hoxa9_activated$gene_short_name)
 dt_genes_result$Hoxa9_repressed_result = toupper(dt_genes_result$external_gene_name) %in% toupper(hoxa9_repressed$gene_short_name)
+
+
+# comparison between the DEGs
+list_DEGs <- list("all" = dt_genes_result$external_gene_name,
+                  "Up" = dt_genes_result$external_gene_name[grepl(pattern = "Up", x = dt_genes_result$RN2)],
+                  "Down" = dt_genes_result$external_gene_name[grepl(pattern = "Down", x = dt_genes_result$RN2)])
+venn <- ggVennDiagram(list_DEGs, label_alpha = 0, label = "count") +
+  theme(legend.position = "none") + scale_fill_gradient(low="grey90",high = "red")
+venn
+saveFigures("comparisons_DEGs_RNAseq_RN2_alone", ggplot = venn, dirPlot = out_dir_comp)
+
+# do a pie chart
+data <- data.frame("Group" = c("Undysregulated", "Up", "Down"),
+                   "Count" = c(9755, 1390, 2202))
+data <- data %>% 
+  arrange(desc(Group)) %>%
+  mutate(prop = Count / sum(data$Count) *100) %>%
+  mutate(ypos = cumsum(prop)- 0.5*prop )
+piechart <- ggplot(data, aes(x="", y=prop, fill=Group)) +
+  geom_bar(stat="identity", width=1, color="white") +
+  coord_polar("y", start=0) +
+  theme_void() + geom_text(aes(y = ypos, label = Count), size= 6) + 
+  scale_fill_manual(values = c("blue", "green4", "red3")) + ggtitle("RN2",) +
+  theme(legend.title = element_blank(), plot.title = element_text(hjust = 0.5))
+piechart
+saveFigures("piechart_DEGs_RNAseq_RN2_alone", ggplot = piechart, dirPlot = out_dir_comp)
+
+
+
+
+list_DEGs <- list("all" = dt_genes_result$external_gene_name,
+                  "Up" = dt_genes_result$external_gene_name[grepl(pattern = "Up", x = dt_genes_result$HA_HOXA9_RN2)],
+                  "Down" = dt_genes_result$external_gene_name[grepl(pattern = "Down", x = dt_genes_result$HA_HOXA9_RN2)])
+venn <- ggVennDiagram(list_DEGs, label_alpha = 0, label = "count") +
+  theme(legend.position = "none") + scale_fill_gradient(low="grey90",high = "red")
+venn
+saveFigures("comparisons_DEGs_RNAseq_HA-Hoxa9_RN2_alone", ggplot = venn, dirPlot = out_dir_comp)
+
+
+
+# do a pie chart
+data <- data.frame("Group" = c("Undysregulated", "Up", "Down"),
+                   "Count" = c(nrow(list_RNAseq_sorted_2[list_RNAseq_sorted_2$FDR > 0.05,]), 
+                               1995, 
+                               2241))
+data <- data %>% 
+  arrange(desc(Group)) %>%
+  mutate(prop = Count / sum(data$Count) *100) %>%
+  mutate(ypos = cumsum(prop)- 0.5*prop )
+piechart <- ggplot(data, aes(x="", y=prop, fill=Group)) +
+  geom_bar(stat="identity", width=1, color="white") +
+  coord_polar("y", start=0) +
+  theme_void() + geom_text(aes(y = ypos, label = Count), size= 6) + 
+  scale_fill_manual(values = c("blue", "green4", "red3")) + ggtitle("HA-HOXA9 RN2",) +
+  theme(legend.title = element_blank(), plot.title = element_text(hjust = 0.5))
+piechart
+saveFigures("piechart_DEGs_RNAseq_HA-HOXA9_RN2_alone", ggplot = piechart, dirPlot = out_dir_comp)
+
 
 
 # comparison between the RNAseq datasets
