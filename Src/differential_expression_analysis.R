@@ -807,6 +807,12 @@ make_bold_names <- function(mat, rc_fun, rc_names) {
 getHeatmap <- function(cpm_table, list_genes, sampleCol, fontsize_row = 6, genes){
   
   
+  # convert the list_genes to the ensembl_id
+  list_genes = mouse_genes$ensembl_gene_id[toupper(mouse_genes$external_gene_name) %in% list_genes]
+  
+  # check if all genes are in the cpm_table
+  list_genes = list_genes[list_genes %in% rownames(cpm_table)]
+  
   # create the subtable
   subtable <- cpm_table[list_genes, ]
   
@@ -845,11 +851,11 @@ genes_hiC <- c("Hoxa9", "Hoxa10", "Meis1", "Pax5", "Pbx3", "Hoxa1", "Hoxa2",
 
 
 # select the DEGs in common wth HOXA9_activated and MEIS1_induced
-list_Hoxa9_act_DEG <- intersect(DEG_Pds5a_day3$table$GENEID, hoxa9_activated_ensID)
-list_Meis1_ind_DEG <- intersect(DEG_Pds5a_day3$table$GENEID, Meis1_induced_ensID)
+list_Hoxa9_act_DEG <- intersect(toupper(DEG_Pds5a_day3$table$SYMBOL), toupper(hoxa9_activated$gene_short_name))
+list_Meis1_ind_DEG <- intersect(toupper(DEG_Pds5a_day3$table$SYMBOL), toupper(Meis1_induced$...5))
 list_Meis1_Hoxa9_DEG <- intersect(list_Hoxa9_act_DEG, list_Meis1_ind_DEG)
-list_Hoxa9_rep_DEG <- intersect(DEG_Pds5a_day3$table$GENEID, hoxa9_repressed_ensID)
-list_Meis1_rep_DEG <- intersect(DEG_Pds5a_day3$table$GENEID, Meis1_repressed_ensID)
+list_Hoxa9_rep_DEG <- intersect(toupper(DEG_Pds5a_day3$table$SYMBOL), toupper(hoxa9_repressed$gene_short_name))
+list_Meis1_rep_DEG <- intersect(toupper(DEG_Pds5a_day3$table$SYMBOL), toupper(Meis1_repressed$...5))
 list_Meis1_Hoxa9_rep_DEG <- intersect(list_Hoxa9_rep_DEG, list_Meis1_rep_DEG)
 
 # create the sampleCol
