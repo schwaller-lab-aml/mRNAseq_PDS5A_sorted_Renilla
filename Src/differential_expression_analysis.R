@@ -889,10 +889,6 @@ getHeatmap(cpm_table = cpm_table, list_genes = list_Hoxa9_act_DEG, sampleCol = s
 dev.off()
 
 
-# reduce the size of the heatmap
-# select only the Up DEGs
-list_RNAseq_sorted_2$
-
 # save the heatmap for DEG common with HOXA9 and Meis1
 pdf(file =  file.path(outdir_heatmap, "Heatmap_DEG_Meis1_induced.pdf"), width = 10, height = 10)
 getHeatmap(cpm_table = cpm_table, list_genes = list_Meis1_ind_DEG, sampleCol = sampleCol, fontsize_row = 3, genes = genes_hiC)
@@ -960,7 +956,7 @@ saveRDS(dt_genes_result, file = file.path(out_dir_comp, "dt_genes_result.rds"))
 
 # reduce the size of the heatmap
 # select only the Up DEGs
-list_Meis1_Hoxa9_DEG_red <- intersect(c(list_Meis1_Hoxa9_DEG, "MYC"), 
+list_Meis1_Hoxa9_DEG_red <- intersect(c(list_Meis1_Hoxa9_DEG, "FLT3"), 
                                     toupper(dt_genes_result$external_gene_name[(dt_genes_result$RN2 == "Down") & (dt_genes_result$HA_HOXA9_RN2 == "Down")]))
 
 
@@ -970,8 +966,67 @@ getHeatmap(cpm_table = cpm_table, list_genes = list_Meis1_Hoxa9_DEG_red, sampleC
 dev.off()
 
   
-  
-  
+# select genes based on FC < -0.5
+DEG_FC_Pds5a_day3 <- list_RNAseq_sorted_2 %>% filter(logFC < -0.5) %>% filter(FDR <= 0.05) %>% select(SYMBOL)
+
+# create the heat for the Meis1 induced
+#list_Meis1_DEG_red <- intersect(list_Meis1_ind_DEG, 
+ #         toupper(dt_genes_result$external_gene_name[(dt_genes_result$RN2 == "Down") & (dt_genes_result$HA_HOXA9_RN2 == "Down")]))
+list_Meis1_DEG_red <- intersect(list_Meis1_ind_DEG, 
+                                toupper(DEG_FC_Pds5a_day3$SYMBOL))
+                                
+pdf(file =  file.path(outdir_heatmap, "Heatmap_DEG_Meis1_induced_final.pdf"), width = 10, height = 10)
+getHeatmap(cpm_table = cpm_table, list_genes = list_Meis1_DEG_red, sampleCol = sampleCol, fontsize_row = 8, genes = genes_hiC)
+dev.off()
+
+# create the heat for the Meis1 induced and HOXA9 activated
+pdf(file =  file.path(outdir_heatmap, "Heatmap_DEG_Hoxa9_Meis1_activated_final.pdf"), width = 10, height = 10)
+getHeatmap(cpm_table = cpm_table, list_genes = list_Meis1_Hoxa9_DEG, sampleCol = sampleCol, fontsize_row = 7, genes = genes_hiC)
+dev.off()
+
+
+# reduce the size of the heatmap
+# select only the Up DEGs
+list_Meis1_Hoxa9_rep_DEG_red <- intersect(list_Meis1_Hoxa9_rep_DEG, 
+                                      toupper(dt_genes_result$external_gene_name[(dt_genes_result$RN2 == "Up") & (dt_genes_result$HA_HOXA9_RN2 == "Up")]))
+
+
+# save the heatmap for DEG common with HOXA9 and Meis1
+pdf(file =  file.path(outdir_heatmap, "Heatmap_DEG_Hoxa9_Meis1_rep_final.pdf"), width = 10, height = 10)
+getHeatmap(cpm_table = cpm_table, list_genes = list_Meis1_Hoxa9_rep_DEG_red, sampleCol = sampleCol, fontsize_row = 12, genes = genes_hiC)
+dev.off()
+
+
+# reduce the size of the heatmap
+# select only the Up DEGs
+list_Meis1_rep_DEG_red <- intersect(list_Meis1_rep_DEG, 
+                                      toupper(dt_genes_result$external_gene_name[(dt_genes_result$RN2 == "Up") & (dt_genes_result$HA_HOXA9_RN2 == "Up")]))
+
+
+# save the heatmap for DEG common with HOXA9 and Meis1
+pdf(file =  file.path(outdir_heatmap, "Heatmap_DEG_Meis1_repressed_final.pdf"), width = 10, height = 10)
+getHeatmap(cpm_table = cpm_table, list_genes = list_Meis1_rep_DEG_red, sampleCol = sampleCol, fontsize_row = 12, genes = genes_hiC)
+dev.off()
+
+
+
+# reduce the size of the heatmap
+# select only the Up DEGs
+list_Hoxa9_rep_DEG_red <- intersect(list_Hoxa9_rep_DEG, 
+                                    toupper(dt_genes_result$external_gene_name[(dt_genes_result$RN2 == "Up") & (dt_genes_result$HA_HOXA9_RN2 == "Up")]))
+
+# select genes based on FC < -0.5
+DEG_FC_Pds5a_day3_up <- list_RNAseq_sorted_2 %>% filter(logFC > 0.75) %>% filter(FDR <= 0.05) %>% select(SYMBOL)
+
+list_Hoxa9_rep_DEG_red <- intersect(toupper(DEG_FC_Pds5a_day3_up$SYMBOL), list_Hoxa9_rep_DEG_red)
+
+# save the heatmap for DEG common with HOXA9 and Meis1
+pdf(file =  file.path(outdir_heatmap, "Heatmap_DEG_Hoxa9_repressed_final.pdf"), width = 10, height = 10)
+getHeatmap(cpm_table = cpm_table, list_genes = list_Hoxa9_rep_DEG_red, sampleCol = sampleCol, fontsize_row = 8, genes = genes_hiC)
+dev.off()
+
+
+
 
 # comparison between the DEGs
 list_DEGs <- list("all" = dt_genes_result$external_gene_name,
