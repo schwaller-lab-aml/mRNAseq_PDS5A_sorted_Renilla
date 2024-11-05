@@ -878,6 +878,9 @@ sampleCol$group = sapply(as.vector(sampleCol$group), function(x)strsplit(x, spli
 # create the table for the cpm
 cpm_table <- cpm(dge2)
 
+# create the table for the rpkm
+rpkm_table <- rpkm(dge2)
+
 # save the heatmap for DEG common with HOXA9 and Meis1
 pdf(file =  file.path(outdir_heatmap, "Heatmap_DEG_Hoxa9_Meis1.pdf"), width = 10, height = 10)
 getHeatmap(cpm_table = cpm_table, list_genes = list_Meis1_Hoxa9_DEG, sampleCol = sampleCol, genes = genes_hiC)
@@ -911,6 +914,28 @@ pdf(file =  file.path(outdir_heatmap, "Heatmap_DEG_Meis1_repressed.pdf"), width 
 getHeatmap(cpm_table = cpm_table, list_genes = list_Meis1_rep_DEG, sampleCol = sampleCol, fontsize_row = 9, genes = genes_hiC)
 dev.off()
 
+
+
+# new genes list for the heatmap
+updates_genes <- c("Snhg8", "Rps4x", "Tfap4", "Npm1", "Mrpl38","Chchd4", "Nsun2", "Acy1",
+           "Set", "Ntmt1", "Pwp2", "Myc", "Flt3", "Rasa4", "Ppargc1b", "Dtd1",
+           "Calr3", "Neurl2", "Epha2", "Bzw2", "Asrgl1", "Dars2", 
+           "Ccnd1", "Acat3", "Mif", "Ass1", "Suclg2", 
+           "Pomt1", "Mtfp1", "Npm3",  "Gcat", "Atp23", "Ybx3", "Pbk",
+           "Trub1")
+updates_genes <- unique(updates_genes)
+
+# save the heatmap for the poster
+pdf(file =  file.path(outdir_heatmap, "Heatmap_DEG_poster.pdf"), width = 10, height = 10)
+getHeatmap(cpm_table = cpm_table, list_genes = toupper(updates_genes), 
+           sampleCol = sampleCol, genes = genes_hiC, fontsize_row = 12)
+dev.off()
+
+# save the heatmap for the poster
+pdf(file =  file.path(outdir_heatmap, "Heatmap_DEG_poster_rpkm.pdf"), width = 10, height = 10)
+getHeatmap(cpm_table = rpkm_table, list_genes = toupper(updates_genes), 
+           sampleCol = sampleCol, genes = genes_hiC, fontsize_row = 12)
+dev.off()
 
 
 # create the data frame to save all information -------------------------------------------------
