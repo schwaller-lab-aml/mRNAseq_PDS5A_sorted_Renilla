@@ -638,6 +638,25 @@ HOXA9_CRISPR_Huntly_up <- HOXA9_CRISPR_Huntly %>% filter(`log2FoldChange (Hg5/NT
 HOXA9_CRISPR_Huntly_up_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$ensembl_gene_id %in% HOXA9_CRISPR_Huntly_up$Gene]
 
 
+# load DEG from Yang paper
+shFBL_DEG_Yang <- read_excel(path = "External_Data/Yang_paper_2024/41556_2024_1420_MOESM3_ESM.xlsx", sheet = "Table 5", skip = 2)
+shFBL_DEG_Yang_down <- shFBL_DEG_Yang %>% filter(updown == "Down") %>% select(Ensembl.Gene.ID)
+shFBL_DEG_Yang_down_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$ensembl_gene_id %in% shFBL_DEG_Yang_down$Ensembl.Gene.ID]
+shFBL_DEG_Yang_up <- shFBL_DEG_Yang %>% filter(updown == "Up") %>% select(Ensembl.Gene.ID)
+shFBL_DEG_Yang_up_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$ensembl_gene_id %in% shFBL_DEG_Yang_up$Ensembl.Gene.ID]
+
+# load DTG from Yang paper
+shFBL_DTG_Yang <- read_excel(path = "External_Data/Yang_paper_2024/41556_2024_1420_MOESM3_ESM.xlsx", sheet = "Table 4", skip = 2)
+shFBL_DTG_Yang_down <- shFBL_DTG_Yang %>% filter(`Up or Down` == "Down") %>% select(Ensembl.Gene.ID)
+shFBL_DTG_Yang_down_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$ensembl_gene_id %in% shFBL_DTG_Yang_down$Ensembl.Gene.ID]
+shFBL_DTG_Yang_up <- shFBL_DTG_Yang %>% filter(`Up or Down` == "Up") %>% select(Ensembl.Gene.ID)
+shFBL_DTG_Yang_up_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$ensembl_gene_id %in% shFBL_DTG_Yang_up$Ensembl.Gene.ID]
+
+# load the hallmark myc target list
+H_MYC_v1_mmEnsID <- mouse_genes$ensembl_gene_id[mouse_genes$entrezgene_id %in% Mm.H$HALLMARK_MYC_TARGETS_V1]
+H_MYC_v2_mmEnsID <- mouse_genes$ensembl_gene_id[mouse_genes$entrezgene_id %in% Mm.H$HALLMARK_MYC_TARGETS_V2]
+
+
 # create the custom pathways
 custom_pathways <- list("Slany Hoxa9 activated" = hoxa9_activated_ensID,
                         "Slany Hoxa9 repressed" = hoxa9_repressed_ensID,
@@ -668,8 +687,14 @@ custom_pathways <- list("Slany Hoxa9 activated" = hoxa9_activated_ensID,
                         "Zuber MLLAF9 inhib down" = Zuber_MLLAF9_putative_down_ensID, 
                         "Zuber MLLAF9 inhib up" = Zuber_MLLAF9_putative_up_ensID,
                         "Zuber Myb supp down" = Zuber_Myb_supp_down_ensID, 
-                        "Zuber Myb supp up" = Zuber_Myb_supp_up_ensID
-)# see to include common genes between Hoxa9 target's Slany and Huntly
+                        "Zuber Myb supp up" = Zuber_Myb_supp_up_ensID,
+                        "Yang shFLB DEG down" = shFBL_DEG_Yang_down_mmEnsID,
+                        "Yang shFLB DEG up" = shFBL_DEG_Yang_up_mmEnsID,
+                        "Yang shFLB DTG down" = shFBL_DTG_Yang_down_mmEnsID,
+                        "Yang shFLB DTG up" = shFBL_DTG_Yang_up_mmEnsID,
+                        "Hallmark Myc target v1" = H_MYC_v1_mmEnsID,
+                        "Hallmark Myc target v2" = H_MYC_v2_mmEnsID
+)
 
 
 ### perform the custom GSEA -------------------------------------------------
