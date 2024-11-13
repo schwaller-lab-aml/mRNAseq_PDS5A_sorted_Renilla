@@ -657,6 +657,28 @@ H_MYC_v1_mmEnsID <- mouse_genes$ensembl_gene_id[mouse_genes$entrezgene_id %in% M
 H_MYC_v2_mmEnsID <- mouse_genes$ensembl_gene_id[mouse_genes$entrezgene_id %in% Mm.H$HALLMARK_MYC_TARGETS_V2]
 
 
+# load DEG from Barbosa's paper from U937 cell-lines
+Barbosa_SGF29_U937 <- read_excel(path = "External_Data/Barbosa_paper_2024/1-s2.0-S0006497123145678-BLOOD_BLD-2023-021234-mmc2.xlsx", sheet = "TableS7_SGF29_U937_RNAseq")
+Barbosa_SGF29_U937_down <- Barbosa_SGF29_U937 %>% filter(`Significance: Log2FC 0.5849625 BHP 0.05` == "-1") %>% select(gene_name)
+Barbosa_SGF29_U937_down_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$external_gene_name %in% Barbosa_SGF29_U937_down$gene_name]
+Barbosa_SGF29_U937_up <- Barbosa_SGF29_U937 %>% filter(`Significance: Log2FC 0.5849625 BHP 0.05` == "1") %>% select(gene_name)
+Barbosa_SGF29_U937_up_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$external_gene_name %in% Barbosa_SGF29_U937_up$gene_name]
+
+# load DEG from Barbosa's paper from Molm13 cell-lines
+Barbosa_SGF29_Molm13 <- read_excel(path = "External_Data/Barbosa_paper_2024/1-s2.0-S0006497123145678-BLOOD_BLD-2023-021234-mmc2.xlsx", sheet = "TableS8_SGF29_MOLM13_RNAseq")
+Barbosa_SGF29_Molm13_down <- Barbosa_SGF29_Molm13 %>% filter(`Significance: Abs(Log2FC)>=0.585 BHP<0.05` == "-1") %>% select(gene_name)
+Barbosa_SGF29_Molm13_down_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$external_gene_name %in% Barbosa_SGF29_Molm13_down$gene_name]
+Barbosa_SGF29_Molm13_up <- Barbosa_SGF29_Molm13 %>% filter(`Significance: Abs(Log2FC)>=0.585 BHP<0.05` == "1") %>% select(gene_name)
+Barbosa_SGF29_Molm13_up_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$external_gene_name %in% Barbosa_SGF29_Molm13_up$gene_name]
+
+# load genes with H3K9ac gain/loss in closed peaks from Barbosa's paper from H3K9ac cell-lines
+Barbosa_SGF29_H3K9ac <- read_excel(path = "External_Data/Barbosa_paper_2024/1-s2.0-S0006497123145678-BLOOD_BLD-2023-021234-mmc2.xlsx", sheet = "TableS10_H3K9AcPeaks_IGG")
+Barbosa_SGF29_H3K9ac_lost <- Barbosa_SGF29_H3K9ac %>% filter(`Gained or Lost H3K9ac FDR<0.05` == "Lost K9ac peak") %>% select(`Nearest Ensembl`)
+Barbosa_SGF29_H3K9ac_lost_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$ensembl_gene_id %in% Barbosa_SGF29_H3K9ac_lost$`Nearest Ensembl`]
+Barbosa_SGF29_H3K9ac_gained <- Barbosa_SGF29_H3K9ac %>% filter(`Gained or Lost H3K9ac FDR<0.05` == "Gained K9ac peak") %>% select(`Nearest Ensembl`)
+Barbosa_SGF29_H3K9ac_gained_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$ensembl_gene_id %in% Barbosa_SGF29_H3K9ac_gained$`Nearest Ensembl`]
+
+
 # create the custom pathways
 custom_pathways <- list("Slany Hoxa9 activated" = hoxa9_activated_ensID,
                         "Slany Hoxa9 repressed" = hoxa9_repressed_ensID,
@@ -693,7 +715,13 @@ custom_pathways <- list("Slany Hoxa9 activated" = hoxa9_activated_ensID,
                         "Yang shFLB DTG down" = shFBL_DTG_Yang_down_mmEnsID,
                         "Yang shFLB DTG up" = shFBL_DTG_Yang_up_mmEnsID,
                         "Hallmark Myc target v1" = H_MYC_v1_mmEnsID,
-                        "Hallmark Myc target v2" = H_MYC_v2_mmEnsID
+                        "Hallmark Myc target v2" = H_MYC_v2_mmEnsID,
+                        "Barbosa SGF29 U937 down" = Barbosa_SGF29_U937_down_mmEnsID,
+                        "Barbosa SGF29 U937 up" = Barbosa_SGF29_U937_up_mmEnsID,
+                        "Barbosa SGF29 Molm-13 down" = Barbosa_SGF29_Molm13_down_mmEnsID, 
+                        "Barbosa SGF29 Molm-13 up" = Barbosa_SGF29_Molm13_up_mmEnsID, 
+                        "Barbosa SGF29 H3K9ac lost" = Barbosa_SGF29_H3K9ac_lost_mmEnsID,
+                        "Barbosa SGF29 H3K9ac gained" = Barbosa_SGF29_H3K9ac_gained_mmEnsID
 )
 
 
