@@ -673,8 +673,10 @@ Barbosa_SGF29_Molm13_up_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$ex
 
 # load genes with H3K9ac gain/loss in closed peaks from Barbosa's paper from H3K9ac cell-lines
 Barbosa_SGF29_H3K9ac <- read_excel(path = "External_Data/Barbosa_paper_2024/1-s2.0-S0006497123145678-BLOOD_BLD-2023-021234-mmc2.xlsx", sheet = "TableS10_H3K9AcPeaks_IGG")
-Barbosa_SGF29_H3K9ac_lost <- Barbosa_SGF29_H3K9ac %>% filter(`Gained or Lost H3K9ac FDR<0.05` == "Lost K9ac peak") %>% select(`Nearest Ensembl`)
-Barbosa_SGF29_H3K9ac_lost_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$ensembl_gene_id %in% Barbosa_SGF29_H3K9ac_lost$`Nearest Ensembl`]
+Barbosa_SGF29_H3K9ac_merge <- merge(x = Barbosa_SGF29_H3K9ac, y = ortho[, c(1:2,4)], by.x = "Nearest Ensembl", by.y = "ensembl_gene_id")
+Barbosa_SGF29_H3K9ac_merge_lost <- Barbosa_SGF29_H3K9ac_merge %>% filter(`Gained or Lost H3K9ac FDR<0.05` == "Lost K9ac peak") %>% arrange(FDR) %>% select("mmusculus_homolog_ensembl_gene")
+Barbosa_SGF29_H3K9ac_lost_top1000_mmEnsID <- head(unique(na.omit(Barbosa_SGF29_H3K9ac_merge_lost$mmusculus_homolog_ensembl_gene)), n=1000)
+#Barbosa_SGF29_H3K9ac_lost_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$ensembl_gene_id %in% Barbosa_SGF29_H3K9ac_lost$`Nearest Ensembl`]
 Barbosa_SGF29_H3K9ac_gained <- Barbosa_SGF29_H3K9ac %>% filter(`Gained or Lost H3K9ac FDR<0.05` == "Gained K9ac peak") %>% select(`Nearest Ensembl`)
 Barbosa_SGF29_H3K9ac_gained_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$ensembl_gene_id %in% Barbosa_SGF29_H3K9ac_gained$`Nearest Ensembl`]
 
@@ -720,7 +722,7 @@ custom_pathways <- list("Slany Hoxa9 activated" = hoxa9_activated_ensID,
                         "Barbosa SGF29 U937 up" = Barbosa_SGF29_U937_up_mmEnsID,
                         "Barbosa SGF29 Molm-13 down" = Barbosa_SGF29_Molm13_down_mmEnsID, 
                         "Barbosa SGF29 Molm-13 up" = Barbosa_SGF29_Molm13_up_mmEnsID, 
-                        "Barbosa SGF29 H3K9ac lost" = Barbosa_SGF29_H3K9ac_lost_mmEnsID,
+                        "Barbosa SGF29 H3K9ac lost top1000" = Barbosa_SGF29_H3K9ac_lost_top1000_mmEnsID,
                         "Barbosa SGF29 H3K9ac gained" = Barbosa_SGF29_H3K9ac_gained_mmEnsID
 )
 
