@@ -645,12 +645,14 @@ shFBL_DEG_Yang_down_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$ensemb
 shFBL_DEG_Yang_up <- shFBL_DEG_Yang %>% filter(updown == "Up") %>% select(Ensembl.Gene.ID)
 shFBL_DEG_Yang_up_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$ensembl_gene_id %in% shFBL_DEG_Yang_up$Ensembl.Gene.ID]
 
+
 # load DTG from Yang paper
 shFBL_DTG_Yang <- read_excel(path = "External_Data/Yang_paper_2024/41556_2024_1420_MOESM3_ESM.xlsx", sheet = "Table 4", skip = 2)
 shFBL_DTG_Yang_down <- shFBL_DTG_Yang %>% filter(`Up or Down` == "Down") %>% select(Ensembl.Gene.ID)
 shFBL_DTG_Yang_down_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$ensembl_gene_id %in% shFBL_DTG_Yang_down$Ensembl.Gene.ID]
 shFBL_DTG_Yang_up <- shFBL_DTG_Yang %>% filter(`Up or Down` == "Up") %>% select(Ensembl.Gene.ID)
 shFBL_DTG_Yang_up_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$ensembl_gene_id %in% shFBL_DTG_Yang_up$Ensembl.Gene.ID]
+
 
 # load the hallmark myc target list
 H_MYC_v1_mmEnsID <- mouse_genes$ensembl_gene_id[mouse_genes$entrezgene_id %in% Mm.H$HALLMARK_MYC_TARGETS_V1]
@@ -664,6 +666,7 @@ Barbosa_SGF29_U937_down_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$ex
 Barbosa_SGF29_U937_up <- Barbosa_SGF29_U937 %>% filter(`Significance: Log2FC 0.5849625 BHP 0.05` == "1") %>% select(gene_name)
 Barbosa_SGF29_U937_up_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$external_gene_name %in% Barbosa_SGF29_U937_up$gene_name]
 
+
 # load DEG from Barbosa's paper from Molm13 cell-lines
 Barbosa_SGF29_Molm13 <- read_excel(path = "External_Data/Barbosa_paper_2024/1-s2.0-S0006497123145678-BLOOD_BLD-2023-021234-mmc2.xlsx", sheet = "TableS8_SGF29_MOLM13_RNAseq")
 Barbosa_SGF29_Molm13_down <- Barbosa_SGF29_Molm13 %>% filter(`Significance: Abs(Log2FC)>=0.585 BHP<0.05` == "-1") %>% select(gene_name)
@@ -671,14 +674,60 @@ Barbosa_SGF29_Molm13_down_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$
 Barbosa_SGF29_Molm13_up <- Barbosa_SGF29_Molm13 %>% filter(`Significance: Abs(Log2FC)>=0.585 BHP<0.05` == "1") %>% select(gene_name)
 Barbosa_SGF29_Molm13_up_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$external_gene_name %in% Barbosa_SGF29_Molm13_up$gene_name]
 
+
 # load genes with H3K9ac gain/loss in closed peaks from Barbosa's paper from H3K9ac cell-lines
 Barbosa_SGF29_H3K9ac <- read_excel(path = "External_Data/Barbosa_paper_2024/1-s2.0-S0006497123145678-BLOOD_BLD-2023-021234-mmc2.xlsx", sheet = "TableS10_H3K9AcPeaks_IGG")
 Barbosa_SGF29_H3K9ac_merge <- merge(x = Barbosa_SGF29_H3K9ac, y = ortho[, c(1:2,4)], by.x = "Nearest Ensembl", by.y = "ensembl_gene_id")
 Barbosa_SGF29_H3K9ac_merge_lost <- Barbosa_SGF29_H3K9ac_merge %>% filter(`Gained or Lost H3K9ac FDR<0.05` == "Lost K9ac peak") %>% arrange(FDR) %>% select("mmusculus_homolog_ensembl_gene")
 Barbosa_SGF29_H3K9ac_lost_top1000_mmEnsID <- head(unique(na.omit(Barbosa_SGF29_H3K9ac_merge_lost$mmusculus_homolog_ensembl_gene)), n=1000)
-#Barbosa_SGF29_H3K9ac_lost_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$ensembl_gene_id %in% Barbosa_SGF29_H3K9ac_lost$`Nearest Ensembl`]
+# Barbosa_SGF29_H3K9ac_lost_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$ensembl_gene_id %in% Barbosa_SGF29_H3K9ac_lost$`Nearest Ensembl`]
 Barbosa_SGF29_H3K9ac_gained <- Barbosa_SGF29_H3K9ac %>% filter(`Gained or Lost H3K9ac FDR<0.05` == "Gained K9ac peak") %>% select(`Nearest Ensembl`)
 Barbosa_SGF29_H3K9ac_gained_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$ensembl_gene_id %in% Barbosa_SGF29_H3K9ac_gained$`Nearest Ensembl`]
+
+
+# analysis of BRD4 in MLL-AF9 murine cell lines (comparison Ctrl vs Brd4)
+MLLAF9_dBRD4_murine <- read_xlsx(path = "External_Data/GEO/GSE29799/GSE29799.top.table.xlsx", sheet = 1)
+MLLAF9_dBRD4_murine_down <- MLLAF9_dBRD4_murine %>% filter(adj.P.Val <= 0.05 & logFC > 0) %>% select(Gene.symbol)
+MLLAF9_dBRD4_murine_down_mmEnsID <- mouse_genes$ensembl_gene_id[mouse_genes$external_gene_name %in% MLLAF9_dBRD4_murine_down$Gene.symbol]
+MLLAF9_dBRD4_murine_up <- MLLAF9_dBRD4_murine %>% filter(adj.P.Val <= 0.05 & logFC < 0) %>% select(Gene.symbol)
+MLLAF9_dBRD4_murine_up_mmEnsID <- mouse_genes$ensembl_gene_id[mouse_genes$external_gene_name %in% MLLAF9_dBRD4_murine_up$Gene.symbol]
+
+
+# analysis of BRD4 in K562 cell line
+K562_dBRD4_clone1 <- read_xlsx(path = "External_Data/GEO/GSE100708/deseq_tables/K562_AID-BRD4_clone-1_deseq_out.xlsx", sheet = 1)
+K562_dBRD4_clone1_down <- K562_dBRD4_clone1 %>% filter(padj <= 0.05 & log2FC_deseq2 < 0) %>% select(hgnc_symbol)
+K562_dBRD4_clone1_down_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$external_gene_name %in% K562_dBRD4_clone1_down$hgnc_symbol]
+K562_dBRD4_clone1_up <- K562_dBRD4_clone1 %>% filter(padj <= 0.05 & log2FC_deseq2 > 0) %>% select(hgnc_symbol)
+K562_dBRD4_clone1_up_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$external_gene_name %in% K562_dBRD4_clone1_up$hgnc_symbol]
+K562_dBRD4_clone2 <- read_xlsx(path = "External_Data/GEO/GSE100708/deseq_tables/K562_AID-BRD4_clone-2_deseq_out.xlsx", sheet = 1)
+K562_dBRD4_clone2_down <- K562_dBRD4_clone2 %>% filter(padj <= 0.05 & log2FC_deseq2 < 0) %>% select(hgnc_symbol)
+K562_dBRD4_clone2_down_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$external_gene_name %in% K562_dBRD4_clone2_down$hgnc_symbol]
+K562_dBRD4_clone2_up <- K562_dBRD4_clone2 %>% filter(padj <= 0.05 & log2FC_deseq2 > 0) %>% select(hgnc_symbol)
+K562_dBRD4_clone2_up_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$external_gene_name %in% K562_dBRD4_clone2_up$hgnc_symbol]
+
+
+# analysis of BRD4 in OCI-AML-3 cell line (comparison Ctrl vs Brd4)
+OCIAML3_iBRD4 <- read_xlsx(path = "External_Data/GEO/GSE97707/GSE101380/GSE101380.top.table_OCI-AML3.xlsx", sheet = 1)
+OCIAML3_iBRD4_down <- OCIAML3_iBRD4 %>% filter(adj.P.Val <= 0.05 & logFC > 0) %>% select(Gene.symbol)
+OCIAML3_iBRD4_down_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$external_gene_name %in% OCIAML3_iBRD4_down$Gene.symbol]
+OCIAML3_iBRD4_up <- OCIAML3_iBRD4 %>% filter(adj.P.Val <= 0.05 & logFC < 0) %>% select(Gene.symbol)
+OCIAML3_iBRD4_up_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$external_gene_name %in% OCIAML3_iBRD4_up$Gene.symbol]
+
+
+# analysis of BRD4 in prim-AML cell line (comparison Ctrl vs Brd4)
+primAML_iBRD4 <- read_xlsx(path = "External_Data/GEO/GSE97707/GSE101380/GSE101380.top.table_primAML.xlsx", sheet = 1)
+primAML_iBRD4_down <- primAML_iBRD4 %>% filter(adj.P.Val <= 0.05 & logFC > 0) %>% select(Gene.symbol)
+primAML_iBRD4_down_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$external_gene_name %in% primAML_iBRD4_down$Gene.symbol]
+primAML_iBRD4_up <- primAML_iBRD4 %>% filter(adj.P.Val <= 0.05 & logFC < 0) %>% select(Gene.symbol)
+primAML_iBRD4_up_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$external_gene_name %in% primAML_iBRD4_up$Gene.symbol]
+
+
+# analysis of BRD4 in prim-AML cell line (comparison Ctrl vs Brd4)
+BM_MSC_iBRD4 <- read_xlsx(path = "External_Data/GEO/GSE97707/GSE101449/GSE101449.top.table.xlsx", sheet = 1)
+BM_MSC_iBRD4_down <- BM_MSC_iBRD4 %>% filter(adj.P.Val <= 0.05 & logFC > 0) %>% select(Gene.symbol)
+BM_MSC_iBRD4_down_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$external_gene_name %in% BM_MSC_iBRD4_down$Gene.symbol]
+BM_MSC_iBRD4_up <- BM_MSC_iBRD4 %>% filter(adj.P.Val <= 0.05 & logFC < 0) %>% select(Gene.symbol)
+BM_MSC_iBRD4_up_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$external_gene_name %in% BM_MSC_iBRD4_up$Gene.symbol]
 
 
 # create the custom pathways
@@ -723,7 +772,19 @@ custom_pathways <- list("Slany Hoxa9 activated" = hoxa9_activated_ensID,
                         "Barbosa SGF29 Molm-13 down" = Barbosa_SGF29_Molm13_down_mmEnsID, 
                         "Barbosa SGF29 Molm-13 up" = Barbosa_SGF29_Molm13_up_mmEnsID, 
                         "Barbosa SGF29 H3K9ac lost top1000" = Barbosa_SGF29_H3K9ac_lost_top1000_mmEnsID,
-                        "Barbosa SGF29 H3K9ac gained" = Barbosa_SGF29_H3K9ac_gained_mmEnsID
+                        "Barbosa SGF29 H3K9ac gained" = Barbosa_SGF29_H3K9ac_gained_mmEnsID,
+                        "MLLAF9 BRD4 murine down" = MLLAF9_BRD4_murine_down_mmEnsID,
+                        "MLLAF9 BRD4 murine up" = MLLAF9_BRD4_murine_up_mmEnsID,
+                        "K562 dBRD4 clone1 down" = K562_dBRD4_clone1_down_mmEnsID,
+                        "K562 dBRD4 clone1 up" = K562_dBRD4_clone1_up_mmEnsID,
+                        "K562 dBRD4 clone2 down" = K562_dBRD4_clone2_down_mmEnsID,
+                        "K562 dBRD4 clone2 up" = K562_dBRD4_clone2_up_mmEnsID,
+                        "OCIAML3 iBRD4 down" = OCIAML3_iBRD4_down_mmEnsID,
+                        "OCIAML3 iBRD4 up" = OCIAML3_iBRD4_up_mmEnsID,
+                        "primAML iBRD4 down" = primAML_iBRD4_down_mmEnsID,
+                        "primAML iBRD4 up" = primAML_iBRD4_up_mmEnsID,
+                        "BM-MSC iBRD4 down" = BM_MSC_iBRD4_down_mmEnsID,
+                        "BM-MSC iBRD4 up" = BM_MSC_iBRD4_up_mmEnsID
 )
 
 
