@@ -692,18 +692,20 @@ MLLAF9_dBRD4_murine_down_mmEnsID <- mouse_genes$ensembl_gene_id[mouse_genes$exte
 MLLAF9_dBRD4_murine_up <- MLLAF9_dBRD4_murine %>% filter(adj.P.Val <= 0.05 & logFC < 0) %>% select(Gene.symbol)
 MLLAF9_dBRD4_murine_up_mmEnsID <- mouse_genes$ensembl_gene_id[mouse_genes$external_gene_name %in% MLLAF9_dBRD4_murine_up$Gene.symbol]
 
-
-# analysis of BRD4 in K562 cell line
+ 
+# analysis of BRD4 in K562 cell line (top 1000)
 K562_dBRD4_clone1 <- read_xlsx(path = "External_Data/GEO/GSE100708/deseq_tables/K562_AID-BRD4_clone-1_deseq_out.xlsx", sheet = 1)
-K562_dBRD4_clone1_down <- K562_dBRD4_clone1 %>% filter(padj <= 0.05 & log2FC_deseq2 < 0) %>% select(hgnc_symbol)
-K562_dBRD4_clone1_down_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$external_gene_name %in% K562_dBRD4_clone1_down$hgnc_symbol]
-K562_dBRD4_clone1_up <- K562_dBRD4_clone1 %>% filter(padj <= 0.05 & log2FC_deseq2 > 0) %>% select(hgnc_symbol)
-K562_dBRD4_clone1_up_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$external_gene_name %in% K562_dBRD4_clone1_up$hgnc_symbol]
+K562_dBRD4_clone1 <- merge(x = K562_dBRD4_clone1, y = ortho[, c(1:2, 4)], by.x = "hgnc_symbol", by.y = "external_gene_name")
+K562_dBRD4_clone1_down <- K562_dBRD4_clone1 %>% filter(padj <= 0.05 & log2FC_deseq2 < 0) %>% arrange(padj)  %>% select(mmusculus_homolog_ensembl_gene)
+K562_dBRD4_clone1_down_mmEnsID_top1000 <- head(unique(na.omit(K562_dBRD4_clone1_down$mmusculus_homolog_ensembl_gene)), n = 1000) 
+K562_dBRD4_clone1_up <- K562_dBRD4_clone1 %>% filter(padj <= 0.05 & log2FC_deseq2 > 0) %>% arrange(padj)  %>% select(mmusculus_homolog_ensembl_gene)
+K562_dBRD4_clone1_up_mmEnsID <- K562_dBRD4_clone1_up$mmusculus_homolog_ensembl_gene
 K562_dBRD4_clone2 <- read_xlsx(path = "External_Data/GEO/GSE100708/deseq_tables/K562_AID-BRD4_clone-2_deseq_out.xlsx", sheet = 1)
-K562_dBRD4_clone2_down <- K562_dBRD4_clone2 %>% filter(padj <= 0.05 & log2FC_deseq2 < 0) %>% select(hgnc_symbol)
-K562_dBRD4_clone2_down_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$external_gene_name %in% K562_dBRD4_clone2_down$hgnc_symbol]
-K562_dBRD4_clone2_up <- K562_dBRD4_clone2 %>% filter(padj <= 0.05 & log2FC_deseq2 > 0) %>% select(hgnc_symbol)
-K562_dBRD4_clone2_up_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$external_gene_name %in% K562_dBRD4_clone2_up$hgnc_symbol]
+K562_dBRD4_clone2 <- merge(x = K562_dBRD4_clone2, y = ortho[, c(1:2, 4)], by.x = "hgnc_symbol", by.y = "external_gene_name")
+K562_dBRD4_clone2_down <- K562_dBRD4_clone2 %>% filter(padj <= 0.05 & log2FC_deseq2 < 0) %>% arrange(padj)  %>% select(mmusculus_homolog_ensembl_gene)
+K562_dBRD4_clone2_down_mmEnsID_top1000 <- head(unique(na.omit(K562_dBRD4_clone2_down$mmusculus_homolog_ensembl_gene)), n = 1000) 
+K562_dBRD4_clone2_up <- K562_dBRD4_clone2 %>% filter(padj <= 0.05 & log2FC_deseq2 > 0) %>% arrange(padj)  %>% select(mmusculus_homolog_ensembl_gene)
+K562_dBRD4_clone2_up_mmEnsID <- K562_dBRD4_clone2_up$mmusculus_homolog_ensembl_gene
 
 
 # analysis of BRD4 in OCI-AML-3 cell line (comparison Ctrl vs Brd4)
@@ -775,9 +777,9 @@ custom_pathways <- list("Slany Hoxa9 activated" = hoxa9_activated_ensID,
                         "Barbosa SGF29 H3K9ac gained" = Barbosa_SGF29_H3K9ac_gained_mmEnsID,
                         "MLLAF9 BRD4 murine down" = MLLAF9_dBRD4_murine_down_mmEnsID,
                         "MLLAF9 BRD4 murine up" = MLLAF9_dBRD4_murine_up_mmEnsID,
-                        "K562 dBRD4 clone1 down" = K562_dBRD4_clone1_down_mmEnsID,
+                        "K562 dBRD4 clone1 down top1000" = K562_dBRD4_clone1_down_mmEnsID_top1000,
                         "K562 dBRD4 clone1 up" = K562_dBRD4_clone1_up_mmEnsID,
-                        "K562 dBRD4 clone2 down" = K562_dBRD4_clone2_down_mmEnsID,
+                        "K562 dBRD4 clone2 down top1000" = K562_dBRD4_clone2_down_mmEnsID_top1000,
                         "K562 dBRD4 clone2 up" = K562_dBRD4_clone2_up_mmEnsID,
                         "OCIAML3 iBRD4 down" = OCIAML3_iBRD4_down_mmEnsID,
                         "OCIAML3 iBRD4 up" = OCIAML3_iBRD4_up_mmEnsID,
