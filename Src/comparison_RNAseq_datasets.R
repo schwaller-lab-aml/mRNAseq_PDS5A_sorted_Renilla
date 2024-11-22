@@ -60,4 +60,34 @@ ggplot(merged_DEG_ordered, aes(x = logFC_sorted, y = logFC_unsorted, color = col
   ylab("log2FC unsorted cells") + xlab("log2FC sorted cells") + 
   theme(axis.title = element_text(size = 14, face = "bold"), axis.text = element_text(size = 12, face = "bold"))
 
-# find ideas to compare the Fold-change
+
+# creates the scatterplots to compare expression vs FC -----------------------------------------
+
+# get the data set information 
+rowData(fits_sorted$Pds5avsRenilla)
+View(table_DEG_sorted)
+table_DEG_sorted <- as.data.frame(topTags(fits_sorted$Pds5avsRenilla, 
+                                          n = nrow(fits_sorted$Pds5avsRenilla), 
+                                          sort.by = NULL))
+
+# create the dataframe
+dt_sortRNAseq <- data.frame("MeanExprCtrl" = rowMeans(fits_sorted$Pds5avsRenilla$fitted.values[, grep(pattern = "Renilla", colnames(fits_sorted$Pds5avsRenilla$fitted.values))]),
+                            "log2FC" =  fits_sorted$Pds5avsRenilla$table$logFC,
+                            "FDR" = table_DEG_sorted$FDR,
+                            "Genes" = fits_sorted$Pds5avsRenilla$genes$SYMBOL)
+
+# add colors
+dt_sortRNAseq$colors <- ifelse(dt_sortRNAseq$FDR <= 0.05, "blue", "black") 
+dt_sortRNAseq$colors[(dt_sortRNAseq$colors == "blue") & (dt_sortRNAseq$log2FC < 0)] <- "red"
+dt_sortRNAseq$colors[(dt_sortRNAseq$colors == "blue") & (dt_sortRNAseq$log2FC > 0)] <- "darkgreen"
+
+# sort the FC according to the FDR (x-axis)
+#dt_sortRNAseq <- dt_sortRNAseq %>% arrange(desc(-log10(FDR)))
+dt_sortRNAseq <- dt_sortRNAseq %>% arrange(log10(MeanExprCtrl))
+
+# calculate the average expression for the control (y-axis) (tpm?/cpm?, fitted values ?)
+
+# dot the plot
+ggplot(data = dt_sortRNAseq, aes(x=abs(log2FC), y = log10(MeanExprCtrl), color = colors)) + 
+  geom_point(color = dt_sortRNAseq$colors) + theme_bw()
+ 
