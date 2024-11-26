@@ -23,6 +23,10 @@ fits_sorted <- readRDS(file = "Output/DEA/Rds/edgeR_fits_results_DEA_2.rds")
 # load the unsorted RNAseq dataset
 fits_unsorted <- readRDS(file = "/Users/Jonathan/Documents/Jurg_team/Federica/mRNAseq_Pds5a_Renilla_2023/mRNAseq_PDS5a_experiment/Output/DEA/Result_removedSamples/Rds/edgeR_fits_results_DEA.rds")
 
+# initialize the mart object
+mart <- biomaRt::useMart(biomart = "ENSEMBL_MART_ENSEMBL",
+                         dataset = "mmusculus_gene_ensembl")
+
 
 # perform the comparison between sorted and unsorted datasets -----------------------------------------
 
@@ -167,4 +171,61 @@ write_xlsx(x = list("only sorted" = dt_sortRNAseq,
 
 
 # perform ORA on the combined list -----------------------------------------
+
+# create the output directory for the ORA
+out_plot_ORA <- create_dir(path = file.path(out_plot_comp, "ORA"))
+
+# perform the ORA
+EnrichmentTerm_Analysis(common = dt_sortRNAseq_comb$EnsemblID[dt_sortRNAseq_comb$combined_color != "black"], outputDir = out_plot_ORA, mart = mart)
+
+# find the universe
+universe <- dt_sortRNAseq_comb$EnsemblID
+
+# perform the ORA with Universe
+EnrichmentTerm_Analysis(common = dt_sortRNAseq_comb$EnsemblID[dt_sortRNAseq_comb$combined_color != "black"], 
+                        outputDir = file.path(out_plot_ORA, "With_Universe"),
+                        mart = mart, universe = universe)
+
+
+# analysis of gene in specific pathways -----------------------------------------
+
+# select the gene list for the MYC target
+myc_target_v1 <- mouse_genes[mouse_genes$entrezgene_id %in% Mm.H$HALLMARK_MYC_TARGETS_V1, ]
+myc_target_v2 <- mouse_genes[mouse_genes$entrezgene_id %in% Mm.H$HALLMARK_MYC_TARGETS_V2, ]
+myc_ribosome_biogenesis <- mouse_genes[mouse_genes$entrezgene_id %in% Mm.c5$GO_RIBOSOME_BIOGENESIS, ]
+
+# save the list in a list object
+list_pathway <- list("myc_target_v1" = myc_target_v1, 
+                     "myc_target_v2" = myc_target_v2, 
+                     "myc_ribosome_biogenesis" = myc_ribosome_biogenesis)
+
+# do the scatterplot for each pathways
+for(path in names(list_pathway)){
+  
+  # select the genes
+  tmp_dt_sortRNAseq <- dt_sortRNAseq[dt_sortRNAseq$EnsemblID %in% list_pathway[[path]]$ensembl_gene_id, ]
+  
+  # dot the plot
+  scatterplot <- ggplot(data = tmp_dt_sortRNAseq, aes(x=abs(log2FC), y = log10(MeanExprCtrl), color = colors)) + 
+    geom_point(color = tmp_dt_sortRNAseq$colors) + theme_bw() +
+    geom_text_repel(data=subset(tmp_dt_sortRNAseq[tmp_dt_sortRNAseq$colors != "black",]), color="black", aes(label=Genes), size =5)
+  
+  # save the plot in files
+  saveFigures(fileName = paste0("comp_exp_FC_sorted_orderFDR_", path), ggplot = scatterplot, dirPlot = out_plot_comp, A4 = T)
+  
+  
+  
+  # select the genes
+  tmp_dt_sortRNAseq_comb <- dt_sortRNAseq_comb[dt_sortRNAseq_comb$EnsemblID %in% list_pathway[[path]]$ensembl_gene_id, ]
+  
+  # dot the plot
+  scatterplot <- ggplot(data = tmp_dt_sortRNAseq_comb, aes(x=abs(log2FC), y = log10(MeanExprCtrl), color = colors)) + 
+    geom_point(color = tmp_dt_sortRNAseq_comb$colors) + theme_bw() +
+    geom_text_repel(data=subset(tmp_dt_sortRNAseq_comb[tmp_dt_sortRNAseq_comb$colors != "black",]), color="black", aes(label=Genes), size =5)
+  
+  # save the plot in files
+  saveFigures(fileName = paste0("comp_exp_FC_sorted_orderFDR_combColors_", path), ggplot = scatterplot, dirPlot = out_plot_comp, A4 = T)
+}
+
+## --> legend missing
 
