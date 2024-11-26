@@ -9,6 +9,8 @@
 ## load the libraries -----------------------------------------
 library(edgeR)
 library(tidyverse)
+library(ggrepel)
+library(writexl)
 
 ## load the functions -----------------------------------------
 source("Src/DE_functions.R")
@@ -63,6 +65,9 @@ ggplot(merged_DEG_ordered, aes(x = logFC_sorted, y = logFC_unsorted, color = col
 
 # creates the scatterplots to compare expression vs FC -----------------------------------------
 
+# create the path for the output 
+out_plot_comp <- create_dir(path = "Output/DEA/Plot/Comparison")
+
 # get the data set information 
 rowData(fits_sorted$Pds5avsRenilla)
 View(table_DEG_sorted)
@@ -74,20 +79,92 @@ table_DEG_sorted <- as.data.frame(topTags(fits_sorted$Pds5avsRenilla,
 dt_sortRNAseq <- data.frame("MeanExprCtrl" = rowMeans(fits_sorted$Pds5avsRenilla$fitted.values[, grep(pattern = "Renilla", colnames(fits_sorted$Pds5avsRenilla$fitted.values))]),
                             "log2FC" =  fits_sorted$Pds5avsRenilla$table$logFC,
                             "FDR" = table_DEG_sorted$FDR,
-                            "Genes" = fits_sorted$Pds5avsRenilla$genes$SYMBOL)
+                            "Genes" = fits_sorted$Pds5avsRenilla$genes$SYMBOL,
+                            "EnsemblID" = rownames(fits_sorted$Pds5avsRenilla))
 
 # add colors
 dt_sortRNAseq$colors <- ifelse(dt_sortRNAseq$FDR <= 0.05, "blue", "black") 
 dt_sortRNAseq$colors[(dt_sortRNAseq$colors == "blue") & (dt_sortRNAseq$log2FC < 0)] <- "red"
 dt_sortRNAseq$colors[(dt_sortRNAseq$colors == "blue") & (dt_sortRNAseq$log2FC > 0)] <- "darkgreen"
 
+# add the z-score
+dt_sortRNAseq$z_score = scale(dt_sortRNAseq$MeanExprCtrl, center = T, scale = T)
+
 # sort the FC according to the FDR (x-axis)
 #dt_sortRNAseq <- dt_sortRNAseq %>% arrange(desc(-log10(FDR)))
 dt_sortRNAseq <- dt_sortRNAseq %>% arrange(log10(MeanExprCtrl))
 
+
 # calculate the average expression for the control (y-axis) (tpm?/cpm?, fitted values ?)
 
 # dot the plot
-ggplot(data = dt_sortRNAseq, aes(x=abs(log2FC), y = log10(MeanExprCtrl), color = colors)) + 
-  geom_point(color = dt_sortRNAseq$colors) + theme_bw()
- 
+scatterplot <- ggplot(data = dt_sortRNAseq, aes(x=abs(log2FC), y = log10(MeanExprCtrl), color = colors)) + 
+  geom_point(color = dt_sortRNAseq$colors) + theme_bw() +
+  geom_text_repel(data=subset(dt_sortRNAseq[dt_sortRNAseq$colors != "black",]), color="black", aes(label=Genes), size =5)
+
+# save the plot in files
+saveFigures(fileName = "comp_exp_FC_sorted_orderFDR", ggplot = scatterplot, dirPlot = out_plot_comp, A4 = T)
+
+
+# sort the FC according to the FDR (x-axis)
+#dt_sortRNAseq <- dt_sortRNAseq %>% arrange(desc(-log10(FDR)))
+dt_sortRNAseq <- dt_sortRNAseq %>% arrange(abs(log2FC))
+
+
+# calculate the average expression for the control (y-axis) (tpm?/cpm?, fitted values ?)
+
+# dot the plot
+scatterplot <- ggplot(data = dt_sortRNAseq, aes(x=abs(log2FC), y = log10(MeanExprCtrl), color = colors)) + 
+  geom_point(color = dt_sortRNAseq$colors) + theme_bw() +
+  geom_text_repel(data=subset(dt_sortRNAseq[dt_sortRNAseq$colors != "black",]), color="black", aes(label=Genes), size =5)
+
+# save the plot in files
+saveFigures(fileName = "comp_exp_FC_sorted_orderFC", ggplot = scatterplot, dirPlot = out_plot_comp, A4 = T)
+
+
+# do the plot based on the zscore
+scatterplot <- ggplot(data = dt_sortRNAseq, aes(x=abs(log2FC), y = log10(z_score), color = colors)) + 
+  geom_point(color = dt_sortRNAseq$colors) + theme_bw() +
+  geom_text_repel(data=subset(dt_sortRNAseq[dt_sortRNAseq$colors != "black",]), color="black", aes(label=Genes), size =5)
+
+# save the plot in files
+saveFigures(fileName = "comp_exp_FC_sorted_zscore", ggplot = scatterplot, dirPlot = out_plot_comp, A4 = T)
+
+
+
+## add the information from the unsorted cells  -----------------------------------------
+
+# add the unsorted information
+table_DEG_unsorted <- as.data.frame(topTags(fits_unsorted$Pds5avsRenilla_D3, 
+                                          n = nrow(fits_unsorted$Pds5avsRenilla_D3), 
+                                          sort.by = NULL))
+
+# add the colors
+table_DEG_unsorted$color_uns <- ifelse(table_DEG_unsorted$FDR <= 0.05, "blue", "black") 
+table_DEG_unsorted$color_uns[(table_DEG_unsorted$color_uns == "blue") & (table_DEG_unsorted$logFC < 0)] <- "red"
+table_DEG_unsorted$color_uns[(table_DEG_unsorted$color_uns == "blue") & (table_DEG_unsorted$logFC > 0)] <- "darkgreen"
+
+# add the combined colors
+dt_sortRNAseq_comb <- merge(x = dt_sortRNAseq, 
+                       y = table_DEG_unsorted[, c("GENEID", "color_uns")],
+                       by.x = "EnsemblID", by.y = "GENEID")
+
+# add if it is the same colors in the 2 tables
+dt_sortRNAseq_comb$combined_color <- apply(dt_sortRNAseq_comb, 1, function(x) ifelse(x["colors"] == x["color_uns"], x["colors"], "black"))
+
+# dot the plot
+scatterplot <- ggplot(data = dt_sortRNAseq_comb, aes(x=abs(log2FC), y = log10(MeanExprCtrl), color = combined_color)) + 
+  geom_point(color = dt_sortRNAseq_comb$combined_color) + theme_bw() +
+  geom_text_repel(data=subset(dt_sortRNAseq_comb[dt_sortRNAseq_comb$combined_color != "black",]), color="black", aes(label=Genes), size =5)
+
+# save the plot in files
+saveFigures(fileName = "comp_exp_FC_sorted_orderFDR_combColors", ggplot = scatterplot, dirPlot = out_plot_comp, A4 = T)
+
+# save the table in the excel file
+write_xlsx(x = list("only sorted" = dt_sortRNAseq,
+                    "combined RNA" = dt_sortRNAseq_comb),
+          path = file.path(out_plot_comp, "table_data_RNAseq.xlsx"))
+
+
+# perform ORA on the combined list -----------------------------------------
+
