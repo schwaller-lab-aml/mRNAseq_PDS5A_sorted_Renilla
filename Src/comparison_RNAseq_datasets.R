@@ -101,14 +101,15 @@ dt_sortRNAseq <- dt_sortRNAseq %>% arrange(log10(MeanExprCtrl))
 # calculate the average expression for the control (y-axis) (tpm?/cpm?, fitted values ?)
 
 # dot the plot
-scatterplot <- ggplot(data = dt_sortRNAseq, aes(x=abs(log2FC), y = log10(MeanExprCtrl), color = colors)) + 
-  geom_point(alpha = 0.5) + theme_bw() + labs(x= "|log2(FC)|", y = "log10(Mean control expr)", color = "Dysregulation (FDR < 5%)") +
+scatterplot <- ggplot(data = dt_sortRNAseq, aes(x=log2FC, y = log10(MeanExprCtrl), color = colors)) + 
+  geom_point(alpha = 0.5) + theme_bw() + xlim(-8, 8) +
+  labs(x= "log2(FC)", y = "log10(Mean control expr)", color = "Dysregulation (FDR < 5%)") +
   scale_color_manual(values = c("not DEG" = "black", "DEG" = "blue", "Down" = "red", "Up" = "darkgreen")) +
   geom_text_repel(data=subset(dt_sortRNAseq[dt_sortRNAseq$colors != "not DEG",]), color="black", aes(label=Genes), size =5)
 
 
 # save the plot in files
-saveFigures(fileName = "comp_exp_FC_sorted_orderFDR", ggplot = scatterplot, dirPlot = out_plot_comp, A4 = T)
+saveFigures(fileName = "comp_exp_FC_sorted_orderFDR_FC", ggplot = scatterplot, dirPlot = out_plot_comp, A4 = T)
 
 
 # sort the FC according to the FDR (x-axis)
@@ -160,13 +161,14 @@ dt_sortRNAseq_comb <- merge(x = dt_sortRNAseq,
 dt_sortRNAseq_comb$combined_color <- apply(dt_sortRNAseq_comb, 1, function(x) ifelse(x["colors"] == x["color_uns"], x["colors"], "not DEG"))
 
 # dot the plot
-scatterplot <- ggplot(data = dt_sortRNAseq_comb, aes(x=abs(log2FC), y = log10(MeanExprCtrl), color = combined_color)) + 
-  geom_point(alpha = 0.5) + theme_bw() + labs(x= "|log2(FC)|", y = "log10(Mean control expr)", color = "Dysregulation (FDR < 5%)") +
+scatterplot <- ggplot(data = dt_sortRNAseq_comb, aes(x=log2FC, y = log10(MeanExprCtrl), color = combined_color)) + 
+  geom_point(alpha = 0.5) + theme_bw() + xlim(-5, 5) +
+  labs(x= "log2(FC)", y = "log10(Mean control expr)", color = "Dysregulation (FDR < 5%)") +
   scale_color_manual(values = c("not DEG" = "black", "DEG" = "blue", "Down" = "red", "Up" = "darkgreen")) +
   geom_text_repel(data=subset(dt_sortRNAseq_comb[dt_sortRNAseq_comb$combined_color != "not DEG",]), color="black", aes(label=Genes), size =5)
 
 # save the plot in files
-saveFigures(fileName = "comp_exp_FC_sorted_orderFDR_combColors", ggplot = scatterplot, dirPlot = out_plot_comp, A4 = T)
+saveFigures(fileName = "comp_exp_FC_sorted_orderFDR_combColors_FC", ggplot = scatterplot, dirPlot = out_plot_comp, A4 = T)
 
 # save the table in the excel file
 write_xlsx(x = list("only sorted" = dt_sortRNAseq,
@@ -213,13 +215,14 @@ for(path in names(list_pathway)){
   tmp_dt_sortRNAseq <- dt_sortRNAseq[dt_sortRNAseq$EnsemblID %in% list_pathway[[path]]$ensembl_gene_id, ]
   
   # dot the plot
-  scatterplot <- ggplot(data = tmp_dt_sortRNAseq, aes(x=abs(log2FC), y = log10(MeanExprCtrl), color = colors)) + 
-    geom_point(alpha = 0.5) + theme_bw() + labs(x= "|log2(FC)|", y = "log10(Mean control expr)", color = "Dysregulation (FDR < 5%)") +
+  scatterplot <- ggplot(data = tmp_dt_sortRNAseq, aes(x=log2FC, y = log10(MeanExprCtrl), color = colors)) + 
+    geom_point(alpha = 0.5) + theme_bw() + labs(x= "log2(FC)", y = "log10(Mean control expr)", color = "Dysregulation (FDR < 5%)") +
     scale_color_manual(values = c("not DEG" = "black", "DEG" = "blue", "Down" = "red", "Up" = "darkgreen")) +
+    xlim(-1.25, 1.25) +
     geom_text_repel(data=subset(tmp_dt_sortRNAseq[tmp_dt_sortRNAseq$colors != "not DEG",]), color="black", aes(label=Genes), size =5)
   
   # save the plot in files
-  saveFigures(fileName = paste0("comp_exp_FC_sorted_orderFDR_", path), ggplot = scatterplot, dirPlot = out_plot_comp, A4 = T)
+  saveFigures(fileName = paste0("comp_exp_FC_sorted_orderFDR_FC_", path), ggplot = scatterplot, dirPlot = out_plot_comp, A4 = T)
   
   
   
@@ -227,14 +230,15 @@ for(path in names(list_pathway)){
   tmp_dt_sortRNAseq_comb <- dt_sortRNAseq_comb[dt_sortRNAseq_comb$EnsemblID %in% list_pathway[[path]]$ensembl_gene_id, ]
   
   # dot the plot
-  scatterplot <- ggplot(data = tmp_dt_sortRNAseq_comb, aes(x=abs(log2FC), y = log10(MeanExprCtrl), color = combined_color)) + 
-    geom_point(alpha = 0.5) + theme_bw() + labs(x= "|log2(FC)|", y = "log10(Mean control expr)", color = "Dysregulation (FDR < 5%)") +
+  scatterplot <- ggplot(data = tmp_dt_sortRNAseq_comb, aes(x=log2FC, y = log10(MeanExprCtrl), color = combined_color)) + 
+    geom_point(alpha = 0.5) + theme_bw() + labs(x= "log2(FC)", y = "log10(Mean control expr)", color = "Dysregulation (FDR < 5%)") +
     scale_color_manual(values = c("not DEG" = "black", "DEG" = "blue", "Down" = "red", "Up" = "darkgreen")) +
+    xlim(-1.25, 1.25) +
     geom_text_repel(data=subset(tmp_dt_sortRNAseq_comb[tmp_dt_sortRNAseq_comb$combined_color != "not DEG",]), color="black", aes(label=Genes), size =5)
   
   
   # save the plot in files
-  saveFigures(fileName = paste0("comp_exp_FC_sorted_orderFDR_combColors_", path), ggplot = scatterplot, dirPlot = out_plot_comp, A4 = T)
+  saveFigures(fileName = paste0("comp_exp_FC_sorted_orderFDR_combColors_FC_", path), ggplot = scatterplot, dirPlot = out_plot_comp, A4 = T)
   
   # end message
   print(paste0(date(), ": finish analysis of ", path))
