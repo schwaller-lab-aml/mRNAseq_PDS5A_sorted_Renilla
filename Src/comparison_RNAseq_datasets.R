@@ -11,6 +11,9 @@ library(edgeR)
 library(tidyverse)
 library(ggrepel)
 library(writexl)
+library(ggpubr)
+
+
 
 ## load the functions -----------------------------------------
 source("Src/DE_functions.R")
@@ -244,5 +247,69 @@ for(path in names(list_pathway)){
   print(paste0(date(), ": finish analysis of ", path))
 }
 
-## --> legend missing
 
+# create the boxplots -----------------------------------------
+
+# create the comparisons
+my_comp <- list(c("not DEG", "Down"), c("not DEG", "Up"))
+
+# add the log10 count for the mean expression control
+dt_sortRNAseq$log10_meanExprCtrl = log10(dt_sortRNAseq$MeanExprCtrl)
+
+# add the log10 for the meanExprCtrl
+dt_sortRNAseq_comb$log10_meanExprCtrl = log10(dt_sortRNAseq_comb$MeanExprCtrl)
+
+# do the boxplot 
+boxplot <- ggviolin(dt_sortRNAseq, x = "colors", y = "log10_meanExprCtrl", 
+                    fill = "colors", add = "boxplot", 
+                    add.params = list(fill = "white")) +
+  stat_compare_means(comparisons = my_comp, method = "wilcox.test")
+
+# add the information
+boxplot = boxplot + xlab("Dysregulation (FDR <= 5%)") + ylab("log10(Mean control expr)")
+
+# save the boxplot in a pdf file
+saveFigures(fileName = "violinPlot_RNAseq", ggplot = boxplot, dirPlot = out_plot_comp, A4 = T)
+
+
+# do the boxplot 
+boxplot <- ggboxplot(dt_sortRNAseq, x = "colors", y = "log10_meanExprCtrl", 
+                    fill = "colors") +
+  stat_compare_means(comparisons = my_comp, method = "wilcox.test")
+
+# add the information
+boxplot = boxplot + xlab("Dysregulation (FDR <= 5%)") + ylab("log10(Mean control expr)")
+
+# save the boxplot in a pdf file
+saveFigures(fileName = "boxplot_RNAseq", ggplot = boxplot, dirPlot = out_plot_comp, A4 = T)
+
+
+
+# add the log10 for the meanExprCtrl
+dt_sortRNAseq_comb$log10_meanExprCtrl = log10(dt_sortRNAseq_comb$MeanExprCtrl)
+
+
+# do the boxplot 
+boxplot <- ggviolin(dt_sortRNAseq_comb, x = "combined_color", 
+                     y = "log10_meanExprCtrl", fill = "combined_color", 
+                     add = "boxplot", add.params = list(fill = "white")) +
+  stat_compare_means(comparisons = my_comp, method = "wilcox.test" )
+
+# add the information
+boxplot = boxplot + xlab("Dysregulation (FDR <= 5%)") + ylab("log10(Mean control expr)")
+
+# save the boxplot in a pdf file
+saveFigures(fileName = "violinPlot_combined", ggplot = boxplot, dirPlot = out_plot_comp, A4 = T)
+
+
+
+# do the boxplot 
+boxplot <- ggboxplot(dt_sortRNAseq_comb, x = "combined_color", y = "log10_meanExprCtrl", 
+                     fill = "combined_color") +
+  stat_compare_means(comparisons = my_comp, method = "wilcox.test")
+
+# add the information
+boxplot = boxplot + xlab("Dysregulation (FDR <= 5%)") + ylab("log10(Mean control expr)")
+
+# save the boxplot in a pdf file
+saveFigures(fileName = "boxplot_combined", ggplot = boxplot, dirPlot = out_plot_comp, A4 = T)
