@@ -30,12 +30,21 @@ fits_unsorted <- readRDS(file = "/Users/Jonathan/Documents/Jurg_team/Federica/mR
 mart <- biomaRt::useMart(biomart = "ENSEMBL_MART_ENSEMBL",
                          dataset = "mmusculus_gene_ensembl")
 
+# load the dge object
+dge2 <- readRDS(file = "Output/DEA/Rds/EnsemblGenes.DGEList.filtered.rds")
+
 
 # perform the comparison between sorted and unsorted datasets -----------------------------------------
 
 # get the deg tables
 table_DEG_sorted <- as.data.frame(topTags(fits_sorted$Pds5avsRenilla, 
                                           n = nrow(fits_sorted$Pds5avsRenilla)))
+
+# calculate the rpkm
+table_rpkm <- rpkm(dge2)
+
+# select the genes studied by DEA
+table_rpkm_DEG_sorted = table_rpkm[rownames(table_rpkm) %in% table_DEG_sorted$GENEID, ]
 
 # get the deg tables
 table_DEG_unsorted <- as.data.frame(topTags(fits_unsorted$Pds5avsRenilla_D3, 
@@ -81,12 +90,20 @@ table_DEG_sorted <- as.data.frame(topTags(fits_sorted$Pds5avsRenilla,
                                           n = nrow(fits_sorted$Pds5avsRenilla), 
                                           sort.by = NULL))
 
+# calculate the mean rpkm
+dt_rpkm <- data.frame("EnsemblID" = rownames(table_rpkm_DEG_sorted),
+                      "MeanExprCtrl_rpkm" = rowMeans(table_rpkm_DEG_sorted[, grep(pattern = "Renilla", colnames(table_rpkm_DEG_sorted))]))
+
 # create the dataframe
 dt_sortRNAseq <- data.frame("MeanExprCtrl" = rowMeans(fits_sorted$Pds5avsRenilla$fitted.values[, grep(pattern = "Renilla", colnames(fits_sorted$Pds5avsRenilla$fitted.values))]),
                             "log2FC" =  fits_sorted$Pds5avsRenilla$table$logFC,
                             "FDR" = table_DEG_sorted$FDR,
                             "Genes" = fits_sorted$Pds5avsRenilla$genes$SYMBOL,
                             "EnsemblID" = rownames(fits_sorted$Pds5avsRenilla))
+
+# merge with the rpkm table
+dt_sortRNAseq <- merge(x = dt_sortRNAseq, y = dt_rpkm, by = "EnsemblID")
+
 
 # add colors
 dt_sortRNAseq$colors <- ifelse(dt_sortRNAseq$FDR <= 0.05, "DEG", "not DEG") 
@@ -102,6 +119,18 @@ dt_sortRNAseq <- dt_sortRNAseq %>% arrange(log10(MeanExprCtrl))
 
 
 # calculate the average expression for the control (y-axis) (tpm?/cpm?, fitted values ?)
+
+# dot the plot
+scatterplot <- ggplot(data = dt_sortRNAseq, aes(x=log2FC, y = log10(MeanExprCtrl_rpkm), color = colors)) + 
+  geom_point(alpha = 0.5) + theme_bw() + xlim(-8, 8) +
+  labs(x= "log2(FC)", y = "Mean control expr (log10(rpkm))", color = "Dysregulation (FDR < 5%)") +
+  scale_color_manual(values = c("not DEG" = "black", "DEG" = "blue", "Down" = "red", "Up" = "darkgreen")) +
+  geom_text_repel(data=subset(dt_sortRNAseq[dt_sortRNAseq$colors != "not DEG",]), color="black", aes(label=Genes), size =5)
+
+
+# save the plot in files
+saveFigures(fileName = "comp_exp_FC_sorted_orderFDR_FC_rpkm", ggplot = scatterplot, dirPlot = out_plot_comp, A4 = T)
+
 
 # dot the plot
 scatterplot <- ggplot(data = dt_sortRNAseq, aes(x=log2FC, y = log10(MeanExprCtrl), color = colors)) + 
@@ -173,6 +202,16 @@ scatterplot <- ggplot(data = dt_sortRNAseq_comb, aes(x=log2FC, y = log10(MeanExp
 # save the plot in files
 saveFigures(fileName = "comp_exp_FC_sorted_orderFDR_combColors_FC", ggplot = scatterplot, dirPlot = out_plot_comp, A4 = T)
 
+# dot the plot
+scatterplot <- ggplot(data = dt_sortRNAseq_comb, aes(x=log2FC, y = log10(MeanExprCtrl_rpkm), color = combined_color)) + 
+  geom_point(alpha = 0.5) + theme_bw() + xlim(-5, 5) +
+  labs(x= "log2(FC)", y = "Mean control expr (log10(rpkm))", color = "Dysregulation (FDR < 5%)") +
+  scale_color_manual(values = c("not DEG" = "black", "DEG" = "blue", "Down" = "red", "Up" = "darkgreen")) +
+  geom_text_repel(data=subset(dt_sortRNAseq_comb[dt_sortRNAseq_comb$combined_color != "not DEG",]), color="black", aes(label=Genes), size =5)
+
+# save the plot in files
+saveFigures(fileName = "comp_exp_FC_sorted_orderFDR_combColors_FC_rpkm", ggplot = scatterplot, dirPlot = out_plot_comp, A4 = T)
+
 # save the table in the excel file
 write_xlsx(x = list("only sorted" = dt_sortRNAseq,
                     "combined RNA" = dt_sortRNAseq_comb),
@@ -201,12 +240,14 @@ EnrichmentTerm_Analysis(common = dt_sortRNAseq_comb$EnsemblID[dt_sortRNAseq_comb
 # select the gene list for the MYC target
 myc_target_v1 <- mouse_genes[mouse_genes$entrezgene_id %in% Mm.H$HALLMARK_MYC_TARGETS_V1, ]
 myc_target_v2 <- mouse_genes[mouse_genes$entrezgene_id %in% Mm.H$HALLMARK_MYC_TARGETS_V2, ]
-myc_ribosome_biogenesis <- mouse_genes[mouse_genes$entrezgene_id %in% Mm.c5$GO_RIBOSOME_BIOGENESIS, ]
+ribosome_biogenesis <- mouse_genes[mouse_genes$entrezgene_id %in% Mm.c5$GO_RIBOSOME_BIOGENESIS, ]
+GO_polycomb <- mouse_genes[mouse_genes$entrezgene_id %in% Mm.c5$GO_PCG_PROTEIN_COMPLEX, ]
 
 # save the list in a list object
 list_pathway <- list("myc_target_v1" = myc_target_v1, 
                      "myc_target_v2" = myc_target_v2, 
-                     "myc_ribosome_biogenesis" = myc_ribosome_biogenesis)
+                     "ribosome_biogenesis" = ribosome_biogenesis,
+                     "GO_polycomb" = GO_polycomb)
 
 # do the scatterplot for each pathways
 for(path in names(list_pathway)){
@@ -227,6 +268,16 @@ for(path in names(list_pathway)){
   # save the plot in files
   saveFigures(fileName = paste0("comp_exp_FC_sorted_orderFDR_FC_", path), ggplot = scatterplot, dirPlot = out_plot_comp, A4 = T)
   
+  # dot the plot
+  scatterplot <- ggplot(data = tmp_dt_sortRNAseq, aes(x=log2FC, y = log10(MeanExprCtrl_rpkm), color = colors)) + 
+    geom_point(alpha = 0.5) + theme_bw() + labs(x= "log2(FC)", y = "Mean control expr (log10(rpkm))", color = "Dysregulation (FDR < 5%)") +
+    scale_color_manual(values = c("not DEG" = "black", "DEG" = "blue", "Down" = "red", "Up" = "darkgreen")) +
+    xlim(-1.25, 1.25) +
+    geom_text_repel(data=subset(tmp_dt_sortRNAseq[tmp_dt_sortRNAseq$colors != "not DEG",]), color="black", aes(label=Genes), size =5)
+  
+  # save the plot in files
+  saveFigures(fileName = paste0("comp_exp_FC_sorted_orderFDR_FC_rpkm_", path), ggplot = scatterplot, dirPlot = out_plot_comp, A4 = T)
+  
   
   
   # select the genes
@@ -242,6 +293,18 @@ for(path in names(list_pathway)){
   
   # save the plot in files
   saveFigures(fileName = paste0("comp_exp_FC_sorted_orderFDR_combColors_FC_", path), ggplot = scatterplot, dirPlot = out_plot_comp, A4 = T)
+  
+  # dot the plot
+  scatterplot <- ggplot(data = tmp_dt_sortRNAseq_comb, aes(x=log2FC, y = log10(MeanExprCtrl_rpkm), color = combined_color)) + 
+    geom_point(alpha = 0.5) + theme_bw() + labs(x= "log2(FC)", y = "Mean control expr (log10(rpkm))", color = "Dysregulation (FDR < 5%)") +
+    scale_color_manual(values = c("not DEG" = "black", "DEG" = "blue", "Down" = "red", "Up" = "darkgreen")) +
+    xlim(-1.25, 1.25) +
+    geom_text_repel(data=subset(tmp_dt_sortRNAseq_comb[tmp_dt_sortRNAseq_comb$combined_color != "not DEG",]), color="black", aes(label=Genes), size =5)
+  
+  
+  # save the plot in files
+  saveFigures(fileName = paste0("comp_exp_FC_sorted_orderFDR_combColors_FC_rpkm_", path), ggplot = scatterplot, dirPlot = out_plot_comp, A4 = T)
+  
   
   # end message
   print(paste0(date(), ": finish analysis of ", path))
