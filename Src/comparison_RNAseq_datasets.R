@@ -12,6 +12,7 @@ library(tidyverse)
 library(ggrepel)
 library(writexl)
 library(ggpubr)
+library(ggVennDiagram)
 
 
 
@@ -216,6 +217,77 @@ saveFigures(fileName = "comp_exp_FC_sorted_orderFDR_combColors_FC_rpkm", ggplot 
 write_xlsx(x = list("only sorted" = dt_sortRNAseq,
                     "combined RNA" = dt_sortRNAseq_comb),
           path = file.path(out_plot_comp, "table_data_RNAseq.xlsx"))
+
+
+
+### perform the comparisons between sorted and unsorted  -----------------------------------------
+
+# create the output path for the VennDiagram
+out_Venn <- create_dir(path = "Output/DEA/Comparison_DEG/Venn")
+
+# filter sorted RNAseq
+Up_sorted = table_DEG_sorted %>% dplyr::filter(FDR <= 0.05 & logFC > 0) %>% select(GENEID)
+Down_sorted = table_DEG_sorted %>% dplyr::filter(FDR <= 0.05 & logFC < 0) %>% select(GENEID)
+Up_unsorted = table_DEG_unsorted %>% dplyr::filter(FDR <= 0.05 & logFC > 0) %>% select(GENEID)
+Down_unsorted = table_DEG_unsorted %>% dplyr::filter(FDR <= 0.05 & logFC < 0) %>% select(GENEID)
+
+
+# filter sorted RNAseq; FC > 1.5
+Up_sorted_FC1.5 = table_DEG_sorted %>% dplyr::filter(FDR <= 0.05 & logFC > log2(1.5)) %>% select(GENEID)
+Down_sorted_FC1.5 = table_DEG_sorted %>% dplyr::filter(FDR <= 0.05 & logFC < -log2(1.5)) %>% select(GENEID)
+Up_unsorted_FC1.5 = table_DEG_unsorted %>% dplyr::filter(FDR <= 0.05 & logFC > log2(1.5)) %>% select(GENEID)
+Down_unsorted_FC1.5 = table_DEG_unsorted %>% dplyr::filter(FDR <= 0.05 & logFC < -log2(1.5)) %>% select(GENEID)
+
+
+list_venn <- list("Up_sort" = Up_sorted$GENEID,
+                  "Down_sort" = Down_sorted$GENEID,
+                  "Up_unsort" = Up_unsorted$GENEID,
+                  "Down_unsort" = Down_unsorted$GENEID)
+  
+
+# create the Venn diagram based on the ggVennDiagram function (source = https://cran.r-project.org/web/packages/ggVennDiagram/vignettes/using-ggVennDiagram.html)
+Venn <- ggVennDiagram(list_venn) + scale_fill_distiller(palette = "Reds", direction = 1)
+
+# save the figure in files
+saveFigures(fileName = "VennDiagram_allDEG", ggplot = Venn, dirPlot = out_Venn)
+
+# create the Venn diagram (Up)
+Venn <- ggVennDiagram(list_venn[c(1,3)]) + scale_fill_distiller(palette = "Reds", direction = 1)
+
+# save the figure in files
+saveFigures(fileName = "VennDiagram_allDEG_Up", ggplot = Venn, dirPlot = out_Venn)
+
+# create the Venn diagram (Down)
+Venn <- ggVennDiagram(list_venn[c(2,4)]) + scale_fill_distiller(palette = "Reds", direction = 1)
+
+# save the figure in files
+saveFigures(fileName = "VennDiagram_allDEG_Down", ggplot = Venn, dirPlot = out_Venn)
+
+# only based on FC > 1.5
+list_venn <- list("Up_sort_FC1.5" = Up_sorted_FC1.5$GENEID,
+                  "Down_sort_FC1.5" = Down_sorted_FC1.5$GENEID,
+                  "Up_unsort_FC1.5" = Up_unsorted_FC1.5$GENEID,
+                  "Down_unsort_FC1.5" = Down_unsorted_FC1.5$GENEID)
+
+
+# create the Venn diagram 
+Venn <- ggVennDiagram(list_venn) + scale_fill_distiller(palette = "Reds", direction = 1)
+
+# save the figure in files
+saveFigures(fileName = "VennDiagram_DEG_FC1.5", ggplot = Venn, dirPlot = out_Venn)
+
+# create the Venn diagram (Up)
+Venn <- ggVennDiagram(list_venn[c(1,3)]) + scale_fill_distiller(palette = "Reds", direction = 1)
+
+# save the figure in files
+saveFigures(fileName = "VennDiagram_DEG_FC1.5_Up", ggplot = Venn, dirPlot = out_Venn)
+
+# create the Venn diagram (Down)
+Venn <- ggVennDiagram(list_venn[c(2,4)]) + scale_fill_distiller(palette = "Reds", direction = 1)
+
+# save the figure in files
+saveFigures(fileName = "VennDiagram_DEG_FC1.5_Down", ggplot = Venn, dirPlot = out_Venn)
+
 
 
 # perform ORA on the combined list -----------------------------------------
