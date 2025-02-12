@@ -936,7 +936,7 @@ make_bold_names <- function(mat, rc_fun, rc_names) {
 }
 
 # function to get the heatmap
-getHeatmap <- function(cpm_table, list_genes, sampleCol, fontsize_row = 6, genes){
+getHeatmap <- function(cpm_table, list_genes, sampleCol = NA, fontsize_row = 6, genes){
   
   
   # convert the list_genes to the ensembl_id
@@ -964,8 +964,8 @@ getHeatmap <- function(cpm_table, list_genes, sampleCol, fontsize_row = 6, genes
                                 color=colorRampPalette(rev(brewer.pal(n = 11, name = "RdBu")))(100),
                                 border_color= 'white',
                                 fontsize_row=fontsize_row,
-                                #cellheight=10,
-                                #cellwidth=10,
+                                cellheight=10,
+                                cellwidth=10,
                                 annotation_col = sampleCol,
                                 labels_row = make_bold_names(subtable, rownames, genes))
   
@@ -992,6 +992,7 @@ list_Meis1_Hoxa9_rep_DEG <- intersect(list_Hoxa9_rep_DEG, list_Meis1_rep_DEG)
 # create the sampleCol
 sampleCol <- dge2$samples %>% select(group)
 sampleCol$group = sapply(as.vector(sampleCol$group), function(x)strsplit(x, split = "_")[[1]][1])
+#sampleCol$group = rep(c("1.sgPDS5A", "2.sgRenilla"), each = 3)
 
 # create the table for the cpm
 cpm_table <- cpm(dge2)
@@ -1048,6 +1049,10 @@ pdf(file =  file.path(outdir_heatmap, "Heatmap_DEG_poster.pdf"), width = 10, hei
 getHeatmap(cpm_table = cpm_table, list_genes = toupper(updates_genes), 
            sampleCol = sampleCol, genes = genes_hiC, fontsize_row = 12)
 dev.off()
+
+getHeatmap(cpm_table = cpm_table, list_genes = toupper(updates_genes), 
+           genes = genes_hiC, fontsize_row = 12)
+
 
 # save the heatmap for the poster
 pdf(file =  file.path(outdir_heatmap, "Heatmap_DEG_poster_rpkm.pdf"), width = 10, height = 10)
