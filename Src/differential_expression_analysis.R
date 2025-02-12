@@ -908,6 +908,13 @@ saveFigures(fileName = "volcanoplot_Pds5avsRenilla", ggplot = volc, dirPlot = "O
 volc <- getVolcanoplot(fits$Pds5avsRenilla, genes = master_list_Crispr)
 saveFigures(fileName = "volcanoplot_final_crisprList_Pds5avsRenilla", ggplot = volc, dirPlot = "Output/DEA/Plot/", A4 = T)
 
+# update the volcanoplot
+volc <- getVolcanoplot(fits$Pds5avsRenilla, genes = c("Hoxa9", "Meis1", "Pds5a"), title = "PDS5A vs Renilla")
+volc <- volc + theme_classic() + theme(plot.title = element_text(hjust = 0.5, size = 30),
+                                       axis.title = element_text(size = 22),
+                                       axis.text = element_text(size = 20))
+saveFigures(fileName = "volcanoplot_final_paper_Pds5avsRenilla", ggplot = volc, dirPlot = "Output/DEA/Plot/", A4 = T)
+
 
 
 # create heatmap for DEG against the Slany's list -------------------------------------------------
