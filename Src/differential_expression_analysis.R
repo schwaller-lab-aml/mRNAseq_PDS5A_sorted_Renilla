@@ -1068,6 +1068,25 @@ getHeatmap(cpm_table = rpkm_table, list_genes = toupper(updates_genes),
 dev.off()
 
 
+### create the heatmap for the unsorted 3D dataset -------------------------------------------------
+
+# load the dge file from the unsorted 3D dataset
+dge_onlyDay3 <- readRDS(file = "/Users/Jonathan/Documents/Jurg_team/Federica/mRNAseq_Pds5a_Renilla_2023/mRNAseq_PDS5a_experiment/Output/DEA/Only_day3/Rds/EnsemblGenes_removedSamples.DGEList.filtered.rds")
+
+# create the table for the cpm
+cpm_table_D3_uns <- cpm(dge_onlyDay3)
+
+# create the sampleCol object
+sampleCol_uns_3D <- dge_onlyDay3$samples %>% select(group)
+sampleCol_uns_3D$group = sapply(as.vector(sampleCol$group), function(x)strsplit(x, split = "_")[[1]][1])
+
+
+# save the heatmap for the poster
+pdf(file =  file.path(outdir_heatmap, "Heatmap_DEG_poster_uns_3D.pdf"), width = 10, height = 10)
+getHeatmap(cpm_table = cpm_table_D3_uns, list_genes = toupper(updates_genes), 
+           sampleCol = sampleCol_uns_3D, genes = genes_hiC, fontsize_row = 12)
+dev.off()
+
 # create the data frame to save all information -------------------------------------------------
 
 # select all genes
