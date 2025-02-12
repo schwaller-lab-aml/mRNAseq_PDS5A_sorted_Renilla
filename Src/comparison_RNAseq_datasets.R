@@ -26,6 +26,8 @@ fits_sorted <- readRDS(file = "Output/DEA/Rds/edgeR_fits_results_DEA_2.rds")
 
 # load the unsorted RNAseq dataset
 fits_unsorted <- readRDS(file = "/Users/Jonathan/Documents/Jurg_team/Federica/mRNAseq_Pds5a_Renilla_2023/mRNAseq_PDS5a_experiment/Output/DEA/Result_removedSamples/Rds/edgeR_fits_results_DEA.rds")
+fits_unsorted_onlyDay3 <- readRDS(file = "/Users/Jonathan/Documents/Jurg_team/Federica/mRNAseq_Pds5a_Renilla_2023/mRNAseq_PDS5a_experiment/Output/DEA/Only_day3/Rds/edgeR_fits_results_DEA.rds")
+
 
 # initialize the mart object
 mart <- biomaRt::useMart(biomart = "ENSEMBL_MART_ENSEMBL",
@@ -179,11 +181,19 @@ saveFigures(fileName = "comp_exp_FC_sorted_zscore", ggplot = scatterplot, dirPlo
 table_DEG_unsorted <- as.data.frame(topTags(fits_unsorted$Pds5avsRenilla_D3, 
                                           n = nrow(fits_unsorted$Pds5avsRenilla_D3), 
                                           sort.by = NULL))
+table_DEG_unsorted_only3D <- as.data.frame(topTags(fits_unsorted_onlyDay3$Pds5avsRenilla_D3, 
+                                            n = nrow(fits_unsorted_onlyDay3$Pds5avsRenilla_D3), 
+                                            sort.by = NULL))
 
 # add the colors
 table_DEG_unsorted$color_uns <- ifelse(table_DEG_unsorted$FDR <= 0.05, "DEG", "not DEG") 
 table_DEG_unsorted$color_uns[(table_DEG_unsorted$color_uns == "DEG") & (table_DEG_unsorted$logFC < 0)] <- "Down"
 table_DEG_unsorted$color_uns[(table_DEG_unsorted$color_uns == "DEG") & (table_DEG_unsorted$logFC > 0)] <- "Up"
+table_DEG_unsorted_only3D$color_uns <- ifelse(table_DEG_unsorted_only3D$FDR <= 0.05, "DEG", "not DEG") 
+table_DEG_unsorted_only3D$color_uns[(table_DEG_unsorted_only3D$color_uns == "DEG") & (table_DEG_unsorted_only3D$logFC < 0)] <- "Down"
+table_DEG_unsorted_only3D$color_uns[(table_DEG_unsorted_only3D$color_uns == "DEG") & (table_DEG_unsorted_only3D$logFC > 0)] <- "Up"
+
+
 
 # add the combined colors
 dt_sortRNAseq_comb <- merge(x = dt_sortRNAseq, 
@@ -230,63 +240,69 @@ Up_sorted = table_DEG_sorted %>% dplyr::filter(FDR <= 0.05 & logFC > 0) %>% sele
 Down_sorted = table_DEG_sorted %>% dplyr::filter(FDR <= 0.05 & logFC < 0) %>% select(GENEID)
 Up_unsorted = table_DEG_unsorted %>% dplyr::filter(FDR <= 0.05 & logFC > 0) %>% select(GENEID)
 Down_unsorted = table_DEG_unsorted %>% dplyr::filter(FDR <= 0.05 & logFC < 0) %>% select(GENEID)
-
+Up_unsorted_only3D = table_DEG_unsorted_only3D %>% dplyr::filter(FDR <= 0.05 & logFC > 0) %>% select(GENEID)
+Down_unsorted_only3D = table_DEG_unsorted_only3D %>% dplyr::filter(FDR <= 0.05 & logFC < 0) %>% select(GENEID)
 
 # filter sorted RNAseq; FC > 1.5
 Up_sorted_FC1.5 = table_DEG_sorted %>% dplyr::filter(FDR <= 0.05 & logFC > log2(1.5)) %>% select(GENEID)
 Down_sorted_FC1.5 = table_DEG_sorted %>% dplyr::filter(FDR <= 0.05 & logFC < -log2(1.5)) %>% select(GENEID)
 Up_unsorted_FC1.5 = table_DEG_unsorted %>% dplyr::filter(FDR <= 0.05 & logFC > log2(1.5)) %>% select(GENEID)
 Down_unsorted_FC1.5 = table_DEG_unsorted %>% dplyr::filter(FDR <= 0.05 & logFC < -log2(1.5)) %>% select(GENEID)
+Up_unsorted_only3D_FC1.5 = table_DEG_unsorted_only3D %>% dplyr::filter(FDR <= 0.05 & logFC > log2(1.5)) %>% select(GENEID)
+Down_unsorted_only3D_FC1.5 = table_DEG_unsorted_only3D %>% dplyr::filter(FDR <= 0.05 & logFC < -log2(1.5)) %>% select(GENEID)
 
 
 list_venn <- list("Up_sort" = Up_sorted$GENEID,
                   "Down_sort" = Down_sorted$GENEID,
                   "Up_unsort" = Up_unsorted$GENEID,
-                  "Down_unsort" = Down_unsorted$GENEID)
+                  "Down_unsort" = Down_unsorted$GENEID,
+                  "Up_uns_3D" = Up_unsorted_only3D$GENEID,
+                  "Down_uns_3D" = Down_unsorted_only3D$GENEID)
   
 
 # create the Venn diagram based on the ggVennDiagram function (source = https://cran.r-project.org/web/packages/ggVennDiagram/vignettes/using-ggVennDiagram.html)
-Venn <- ggVennDiagram(list_venn) + scale_fill_distiller(palette = "Reds", direction = 1)
+Venn <- ggVennDiagram(list_venn[1:4]) + scale_fill_distiller(palette = "Reds", direction = 1)
+Venn3D <- ggVennDiagram(list_venn[c(1:2, 5:6)]) + scale_fill_distiller(palette = "Reds", direction = 1)
+Venn_Up <- ggVennDiagram(list_venn[c(1,3)]) + scale_fill_distiller(palette = "Reds", direction = 1)
+Venn3D_Up <- ggVennDiagram(list_venn[c(1,5)]) + scale_fill_distiller(palette = "Reds", direction = 1)
+Venn_Down <- ggVennDiagram(list_venn[c(2,4)]) + scale_fill_distiller(palette = "Reds", direction = 1)
+Venn3D_Down <- ggVennDiagram(list_venn[c(2,6)]) + scale_fill_distiller(palette = "Reds", direction = 1)
+
 
 # save the figure in files
 saveFigures(fileName = "VennDiagram_allDEG", ggplot = Venn, dirPlot = out_Venn)
+saveFigures(fileName = "VennDiagram_allDEG_Up", ggplot = Venn_Up, dirPlot = out_Venn)
+saveFigures(fileName = "VennDiagram_allDEG_Down", ggplot = Venn_Down, dirPlot = out_Venn)
+saveFigures(fileName = "VennDiagram_allDEG_3D", ggplot = Venn3D, dirPlot = out_Venn)
+saveFigures(fileName = "VennDiagram_allDEG_Up_3D", ggplot = Venn3D_Up, dirPlot = out_Venn)
+saveFigures(fileName = "VennDiagram_allDEG_Down_3D", ggplot = Venn3D_Down, dirPlot = out_Venn)
 
-# create the Venn diagram (Up)
-Venn <- ggVennDiagram(list_venn[c(1,3)]) + scale_fill_distiller(palette = "Reds", direction = 1)
-
-# save the figure in files
-saveFigures(fileName = "VennDiagram_allDEG_Up", ggplot = Venn, dirPlot = out_Venn)
-
-# create the Venn diagram (Down)
-Venn <- ggVennDiagram(list_venn[c(2,4)]) + scale_fill_distiller(palette = "Reds", direction = 1)
-
-# save the figure in files
-saveFigures(fileName = "VennDiagram_allDEG_Down", ggplot = Venn, dirPlot = out_Venn)
 
 # only based on FC > 1.5
 list_venn <- list("Up_sort_FC1.5" = Up_sorted_FC1.5$GENEID,
                   "Down_sort_FC1.5" = Down_sorted_FC1.5$GENEID,
                   "Up_unsort_FC1.5" = Up_unsorted_FC1.5$GENEID,
-                  "Down_unsort_FC1.5" = Down_unsorted_FC1.5$GENEID)
+                  "Down_unsort_FC1.5" = Down_unsorted_FC1.5$GENEID,
+                  "Up_unsFC1.5_3D" = Up_unsorted_only3D_FC1.5$GENEID,
+                  "Down_unsFC1.5_3D" = Down_unsorted_only3D_FC1.5$GENEID)
 
 
 # create the Venn diagram 
-Venn <- ggVennDiagram(list_venn) + scale_fill_distiller(palette = "Reds", direction = 1)
+Venn <- ggVennDiagram(list_venn[1:4]) + scale_fill_distiller(palette = "Reds", direction = 1)
+Venn3D <- ggVennDiagram(list_venn[c(1:2, 5:6)]) + scale_fill_distiller(palette = "Reds", direction = 1)
+Venn_Up <- ggVennDiagram(list_venn[c(1,3)]) + scale_fill_distiller(palette = "Reds", direction = 1)
+Venn3D_Up <- ggVennDiagram(list_venn[c(1,5)]) + scale_fill_distiller(palette = "Reds", direction = 1)
+Venn_Down <- ggVennDiagram(list_venn[c(2,4)]) + scale_fill_distiller(palette = "Reds", direction = 1)
+Venn3D_Down <- ggVennDiagram(list_venn[c(2,6)]) + scale_fill_distiller(palette = "Reds", direction = 1)
 
 # save the figure in files
-saveFigures(fileName = "VennDiagram_DEG_FC1.5", ggplot = Venn, dirPlot = out_Venn)
+saveFigures(fileName = "VennDiagram_allDEG_FC1.5", ggplot = Venn, dirPlot = out_Venn)
+saveFigures(fileName = "VennDiagram_allDEG_Up_FC1.5", ggplot = Venn_Up, dirPlot = out_Venn)
+saveFigures(fileName = "VennDiagram_allDEG_Down_FC1.5", ggplot = Venn_Down, dirPlot = out_Venn)
+saveFigures(fileName = "VennDiagram_allDEG_3D_FC1.5", ggplot = Venn3D, dirPlot = out_Venn)
+saveFigures(fileName = "VennDiagram_allDEG_Up_3D_FC1.5", ggplot = Venn3D_Up, dirPlot = out_Venn)
+saveFigures(fileName = "VennDiagram_allDEG_Down_3D_FC1.5", ggplot = Venn3D_Down, dirPlot = out_Venn)
 
-# create the Venn diagram (Up)
-Venn <- ggVennDiagram(list_venn[c(1,3)]) + scale_fill_distiller(palette = "Reds", direction = 1)
-
-# save the figure in files
-saveFigures(fileName = "VennDiagram_DEG_FC1.5_Up", ggplot = Venn, dirPlot = out_Venn)
-
-# create the Venn diagram (Down)
-Venn <- ggVennDiagram(list_venn[c(2,4)]) + scale_fill_distiller(palette = "Reds", direction = 1)
-
-# save the figure in files
-saveFigures(fileName = "VennDiagram_DEG_FC1.5_Down", ggplot = Venn, dirPlot = out_Venn)
 
 
 
