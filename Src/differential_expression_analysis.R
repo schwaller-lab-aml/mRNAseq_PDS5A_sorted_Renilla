@@ -916,6 +916,29 @@ volc <- volc + theme_classic() + theme(plot.title = element_text(hjust = 0.5, si
 saveFigures(fileName = "volcanoplot_final_paper_Pds5avsRenilla", ggplot = volc, dirPlot = "Output/DEA/Plot/", A4 = T)
 
 
+## create the volcanoplot for the unsorted RNAseq dataset -------------------------------------------------
+
+# load the fits for the unsorted dataset
+fits_unsorted_onlyDay3 <- readRDS(file = "/Users/Jonathan/Documents/Jurg_team/Federica/mRNAseq_Pds5a_Renilla_2023/mRNAseq_PDS5a_experiment/Output/DEA/Only_day3/Rds/edgeR_fits_results_DEA.rds")
+
+# convert as data.frame
+dt_fits_uns_D3 <- as.data.frame(topTags(fits_unsorted_onlyDay3$Pds5avsRenilla_D3, 
+                                        n = nrow(fits_unsorted_onlyDay3$Pds5avsRenilla_D3)))
+
+# add SYMBOL columns to the genes table
+dt_fits_uns_D3 = merge(x = dt_fits_uns_D3, y = mouse_genes[, c(1,3)], 
+                       by.x = "ID", by.y = "ensembl_gene_id", sort = F)
+
+# change the colnames
+colnames(dt_fits_uns_D3)[9] = "SYMBOL"
+
+# update the volcanoplot
+volc <- getVolcanoplot(dt_fits_uns_D3, genes = c("Hoxa9", "Meis1", "Pds5a"), title = "PDS5A vs Renilla")
+volc <- volc + theme_classic() + theme(plot.title = element_text(hjust = 0.5, size = 30),
+                                       axis.title = element_text(size = 22),
+                                       axis.text = element_text(size = 20))
+saveFigures(fileName = "volcanoplot_final_paper_Pds5avsRenilla_uns_3Days", ggplot = volc, dirPlot = "Output/DEA/Plot/", A4 = T)
+
 
 # create heatmap for DEG against the Slany's list -------------------------------------------------
 
