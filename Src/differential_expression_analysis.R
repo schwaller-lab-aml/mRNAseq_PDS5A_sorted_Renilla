@@ -1059,7 +1059,7 @@ make_bold_names <- function(mat, rc_fun, rc_names) {
 }
 
 # function to get the heatmap
-getHeatmap <- function(cpm_table, list_genes, sampleCol = NA, fontsize_row = 6, genes){
+getHeatmap <- function(cpm_table, list_genes, sampleCol = NA, fontsize_row = 6, genes = ""){
   
   
   # convert the list_genes to the ensembl_id
@@ -1167,6 +1167,9 @@ updates_genes <- c("Snhg8", "Rps4x", "Tfap4", "Npm1", "Mrpl38","Chchd4", "Nsun2"
            "Trub1")
 updates_genes <- unique(updates_genes)
 
+# second list for the heatmap
+Ctrl_genes <- c("Meis1", "Hoxa9", "Pds5a", "Pds5b", "Pbx3", "Flt3", "Myc")
+
 # save the heatmap for the poster
 pdf(file =  file.path(outdir_heatmap, "Heatmap_DEG_poster.pdf"), width = 10, height = 10)
 getHeatmap(cpm_table = cpm_table, list_genes = toupper(updates_genes), 
@@ -1184,6 +1187,17 @@ getHeatmap(cpm_table = rpkm_table, list_genes = toupper(updates_genes),
 dev.off()
 
 
+
+
+# save the heatmap for the poster
+pdf(file = file.path(outdir_heatmap, "Heatmap_DEG_poster_ctrl_genes.pdf"), width = 10, height = 10)
+getHeatmap(cpm_table = cpm_table, list_genes = toupper(Ctrl_genes), 
+           sampleCol = sampleCol, fontsize_row = 12)
+dev.off()
+
+
+
+
 ### create the heatmap for the unsorted 3D dataset -------------------------------------------------
 
 # load the dge file from the unsorted 3D dataset
@@ -1196,12 +1210,19 @@ cpm_table_D3_uns <- cpm(dge_onlyDay3)
 sampleCol_uns_3D <- dge_onlyDay3$samples %>% select(group)
 sampleCol_uns_3D$group = sapply(as.vector(sampleCol$group), function(x)strsplit(x, split = "_")[[1]][1])
 
-
 # save the heatmap for the poster
 pdf(file =  file.path(outdir_heatmap, "Heatmap_DEG_poster_uns_3D.pdf"), width = 10, height = 10)
 getHeatmap(cpm_table = cpm_table_D3_uns, list_genes = toupper(updates_genes), 
            sampleCol = sampleCol_uns_3D, genes = genes_hiC, fontsize_row = 12)
 dev.off()
+
+# save the heatmap for the poster
+pdf(file =  file.path(outdir_heatmap, "Heatmap_DEG_poster_uns_3D_Ctrl.pdf"), width = 10, height = 10)
+getHeatmap(cpm_table = cpm_table_D3_uns, list_genes = toupper(Ctrl_genes), 
+           sampleCol = sampleCol_uns_3D, fontsize_row = 12)
+dev.off()
+
+
 
 # create the data frame to save all information -------------------------------------------------
 
