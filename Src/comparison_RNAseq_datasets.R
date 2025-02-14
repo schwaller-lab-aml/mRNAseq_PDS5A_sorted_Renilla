@@ -464,3 +464,60 @@ boxplot = boxplot + xlab("Dysregulation (FDR <= 5%)") + ylab("log10(Mean control
 
 # save the boxplot in a pdf file
 saveFigures(fileName = "boxplot_combined", ggplot = boxplot, dirPlot = out_plot_comp, A4 = T)
+
+
+
+
+# create the scatterplot for the FC comparison between the 2 RNAseq datasets -----------------------------------------
+
+
+# create the dataframe for the scatterplot by merging the DEG_tables
+dt_scatterplot <- merge(x = table_DEG_sorted[, c("GENEID", "logFC", "PValue", "FDR", "SYMBOL")],
+                        y = table_DEG_unsorted_only3D[, c("GENEID", "logFC", "PValue", "FDR")],
+                        by = "GENEID", suffixes = c(".sorted", ".unsorted_3D"))
+
+# add the significant genes
+colors <- rep("n.s", nrow(dt_scatterplot))
+colors[dt_scatterplot$FDR.unsorted_3D < 0.05] = "DEG unsorted"
+colors[dt_scatterplot$FDR.sorted < 0.05] = "DEG sorted"
+colors[(dt_scatterplot$FDR.sorted < 0.05) & (dt_scatterplot$FDR.unsorted_3D < 0.05)] = "DEG sorted & unsorted"
+dt_scatterplot$colors = colors
+
+
+# get the gene lists
+Ctrl_genes <- c("Meis1", "Hoxa9", "Pds5a", "Pds5b", "Pbx3", "Flt3", "Myc")
+updates_genes <- c("Snhg8", "Rps4x", "Tfap4", "Npm1", "Mrpl38","Chchd4", "Nsun2", "Acy1",
+                   "Set", "Ntmt1", "Pwp2", "Myc", "Flt3", "Rasa4", "Ppargc1b", "Dtd1",
+                   "Calr3", "Neurl2", "Epha2", "Bzw2", "Asrgl1", "Dars2", 
+                   "Ccnd1", "Acat3", "Mif", "Ass1", "Suclg2", 
+                   "Pomt1", "Mtfp1", "Npm3",  "Gcat", "Atp23", "Ybx3", "Pbk",
+                   "Trub1")
+updates_genes <- unique(updates_genes)
+genes_toDisplay <- unique(c(Ctrl_genes, updates_genes))
+
+
+# get coefficient correlation
+coeff_corr <- round(cor(dt_scatterplot$logFC.sorted, dt_scatterplot$logFC.unsorted_3D, method = "pearson"), 3)
+
+# create the scatterplot
+scatterplot <- ggplot(data = dt_scatterplot, aes(x = logFC.unsorted_3D, y = logFC.sorted)) + 
+  geom_point(aes(color = colors, fill = colors, alpha = 70, size = 2), shape = 21) + 
+  theme_classic() + labs(x = "sorted (log2 FC)", y = "unsorted (log2 FC)") +
+  scale_fill_manual(values = c("n.s" = "gray80", "DEG sorted & unsorted" = "goldenrod",
+                               "DEG unsorted" = "orchid3", "DEG sorted" = "lightseagreen")) + 
+  scale_color_manual(values = c("n.s" = "gray60", "DEG sorted & unsorted" = "goldenrod4",
+                                "DEG unsorted" = "orchid4", "DEG sorted" = "darkcyan")) +
+  geom_smooth(method = lm, colour = "black") + 
+  theme(legend.position = "top",
+        plot.title = element_text(hjust = 0.5, size = 30),
+        axis.title = element_text(size =  22),
+        axis.text = element_text(size = 20),
+        legend.title = element_blank(),
+        legend.text = element_text(size = 20)) + 
+  guides(alpha = "none", size = "none", color = guide_legend(override.aes = list(size = 4))) +
+  geom_text_repel(data = subset(dt_scatterplot[toupper(dt_scatterplot$SYMBOL) %in% toupper(genes_toDisplay), ]),
+                  color = "black", aes(label = SYMBOL), size = 4, min.segment.length = Inf)
+
+# save the scatterplot 
+saveFigures(fileName = "scatterplot_comparisons_RNAseq_sort_unsort", 
+            ggplot = scatterplot, dirPlot = out_plot_comp, A4 = T)
