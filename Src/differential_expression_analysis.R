@@ -85,17 +85,68 @@ getGSEA <- function(dge_samples_name, mouse_genes, tmp_dir, name, list_dbs){
 }
 
 
+# create the GSEAresult object from fgsea result 
+# adapted from DOSE:::GSEA_fgsea function
+getGSEAResult <- function(fgseaRes){
+  
+  # convert to the gseaResult object
+  p.adj <- fgseaRes$padj
+  qvalues <- DOSE:::calculate_qvalue(fgseaRes$pval)
+  # Description <- TERM2NAME(fgseaRes$pathway, USER_DATA)
+  Description <- fgseaRes$pathway
+  params <- list(pvalueCutoff = 0.05,  exponent = 1, 
+                 minGSSize = 1, maxGSSize = length(geneList_GSEA)-1)
+  res <- data.frame(ID = Description, Description = Description, 
+                    setSize = fgseaRes$size, enrichmentScore = fgseaRes$ES, 
+                    NES = fgseaRes$NES, pvalue = fgseaRes$pval, p.adjust = p.adj, 
+                    qvalue = qvalues, stringsAsFactors = FALSE)
+  res <- res[!is.na(res$pvalue), ]
+  #res <- res[res$pvalue <= pvalueCutoff, ]
+  #res <- res[res$p.adjust <= pvalueCutoff, ]
+  idx <- order(res$p.adjust, -abs(res$NES), decreasing = FALSE)
+  res <- res[idx, ]
+  if (nrow(res) == 0) {
+    message("no term enriched found!")
+    return(new("gseaResult", result = res, geneSets = custom_pathways, 
+               geneList = geneList_GSEA, params = params, readable = FALSE))
+  } else{
+    row.names(res) <- res$ID
+    observed_info <- lapply(custom_pathways[res$Description], function(gs) DOSE:::gseaScores(geneSet = gs, 
+                                                                                             geneList = geneList_GSEA, exponent = 1))
+    ledge <- DOSE:::leading_edge(observed_info)
+    res$rank <- ledge$rank
+    res$leading_edge <- ledge$leading_edge
+    res$core_enrichment <- sapply(ledge$core_enrichment, paste0, 
+                                  collapse = "/")
+    gseaResult_custom <- new("gseaResult", result = res, geneSets = custom_pathways, geneList = geneList_GSEA, 
+                             params = params, readable = FALSE)
+    
+    # return the object
+    return(gseaResult_custom)
+  }
+  
+  
+  
+}
+
+
 # perform the GSEA analyses for the custom pathways
 getGSEA_custom <- function(custom_pathways, geneList_GSEA, Dir_custom, name){
   
   # perform the GSEA analysis
   fgseaRes <- fgsea(pathways = custom_pathways, stats = geneList_GSEA,  nPermSimple = 5000)
   
+  # get the corresponding gseaResult object
+  gseaResult_custom <- getGSEAResult(fgseaRes = fgseaRes)
+  
   # create the custom GSEA output dir
   plotDir_GSEA <- create_dir(path = file.path(Dir_custom, name))
   
   # plot the enrichment
   for(enrich in names(custom_pathways)){
+    
+    # message for the pathway analysis
+    print(paste0(date(), ": Analysis of ", enrich, " in progress..."))
     
     # define the filename
     filename <- gsub(pattern = " ", replacement = "_", enrich)
@@ -105,13 +156,45 @@ getGSEA_custom <- function(custom_pathways, geneList_GSEA, Dir_custom, name){
     saveFigures(fileName = filename, ggplot = plotEnrichment(custom_pathways[[enrich]], geneList_GSEA) + 
                   labs(title = enrich), dirPlot = plotDir_GSEA, A4 = T)
     
+    # create the gseaplot2 figure
+    gsea_plot2 <- gseaplot2(gseaResult_custom, geneSetID = enrich, title = enrich)
+    
+    # save the figure in files
+    saveFigures(fileName = paste0("gseaplot2_", filename), ggplot = gsea_plot2, 
+                dirPlot = plotDir_GSEA, A4 = T)
+    
+    print(paste0(date(), ": Analysis of ", enrich, " done."))
+    
+    
   }
   
-  # save the fGSEA results
+  # save the fGSEA results in excel file
   write_xlsx(fgseaRes, path = file.path(plotDir_GSEA, paste0("GSEA_custom_result_", name, ".xlsx")))
+  
+  # return the fGSEA result 
+  return(fgseaRes)
 }
 
-
+# create GSEAplot2 for the Federica's paper
+saveGseaPlot2_paper <- function(gseaResult_custom, geneSetID, Dir_custom){
+  
+  # update the theme
+  updated_theme <- theme(plot.title = element_text(hjust = 0.2, size = 30),
+                         axis.title = element_text(size = 22),
+                         axis.text = element_text(size = 20))
+  
+  # create the plot
+  plot <- gseaplot2(x = gseaResult_custom, geneSetID = geneSetID, title = geneSetID)
+  
+  # update the plot
+  plot[[1]] = plot[[1]] + updated_theme
+  plot[[3]] = plot[[3]] + updated_theme
+  
+  # save the plot in the files
+  saveFigures(fileName = paste0("gseaplot2_GSEA_", gsub(pattern = " ", replacement = "_", geneSetID), "_paper_fig"),
+              ggplot = plot, dirPlot = Dir_custom, A4 = T)
+  
+}
 
 
 ## create the object -----------------------------------------
@@ -804,8 +887,18 @@ geneList_GSEA = rank_val[id_sort] # geneList_GSEA = table_GSEA$logFC
 names(geneList_GSEA) = rownames(table_GSEA)
   
 # perform the custom GSEA
-getGSEA_custom(custom_pathways = custom_pathways, geneList_GSEA = geneList_GSEA,
+fgsea_result <- getGSEA_custom(custom_pathways = custom_pathways, geneList_GSEA = geneList_GSEA,
                Dir_custom = Dir_custom, name = name)
+
+# save the fgsearesult in rds file
+saveRDS(fgsea_result, file = file.path(Dir_custom, "fgsea_result.rds"))
+
+# create customized plot for the Federica's paper
+gseaResult_custom <- getGSEAResult(fgseaRes = fgsea_result)
+list_path <- c("Slany Meis1 induced", "Slany Hoxa9 repressed", 
+               "Slany Meis1 repressed", "Slany Hoxa9 activated")
+sapply(list_path, function(x)saveGseaPlot2_paper(gseaResult_custom, geneSetID = x, Dir_custom = Dir_custom))
+
 
 # select DEGs
 DEGs_Pds5avsrenilla <- topTags(fits$Pds5avsRenilla, n = nrow(fits$Pds5avsRenilla), p.value = 0.05)
