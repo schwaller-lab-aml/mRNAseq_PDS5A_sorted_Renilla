@@ -13,6 +13,7 @@ library(ggrepel)
 library(writexl)
 library(ggpubr)
 library(ggVennDiagram)
+library(pheatmap)
 
 
 
@@ -521,3 +522,151 @@ scatterplot <- ggplot(data = dt_scatterplot, aes(x = logFC.unsorted_3D, y = logF
 # save the scatterplot 
 saveFigures(fileName = "scatterplot_comparisons_RNAseq_sort_unsort", 
             ggplot = scatterplot, dirPlot = out_plot_comp, A4 = T)
+
+
+
+# create the heatmap for the comparison between cells -----------------------------------------
+
+# extract the information for the heatmap
+dt_scatterplot_select <- dt_scatterplot[toupper(dt_scatterplot$SYMBOL) %in% toupper(Ctrl_genes),]
+
+# convert to the matrix for the heatmap
+mat_ht <- as.matrix(dt_scatterplot_select[, grep(pattern = "logFC", colnames(dt_scatterplot_select))])
+rownames(mat_ht) = dt_scatterplot_select$SYMBOL
+
+# create the matrix for the FDR
+mat_ht_FDR <- as.matrix(dt_scatterplot_select[, grep(pattern = "FDR", colnames(dt_scatterplot_select))])
+rownames(mat_ht_FDR) = dt_scatterplot_select$SYMBOL
+mat_ht_FDR_star = mat_ht_FDR
+
+# add the star information
+mat_ht_FDR_star[mat_ht_FDR < 0.001] <- "***"
+mat_ht_FDR_star[(mat_ht_FDR > 0.001) & (mat_ht_FDR < 0.05)] <- "**"
+mat_ht_FDR_star[(mat_ht_FDR > 0.05) & (mat_ht_FDR < 0.1)] <- "*"
+mat_ht_FDR_star[mat_ht_FDR > 0.1] <- ""
+mat_ht_FDR_star[is.na(mat_ht_FDR_star)] <- ""
+
+# set the max value
+max_value <- max(abs(mat_ht))
+
+# update the colnames
+colnames(mat_ht) = c("sorted", "unsorted")
+
+# draw the heatmap
+pheatmap <- pheatmap::pheatmap(mat_ht,
+                               scale = "none",
+                               cluster_cols = F, 
+                               fontsize_row=10,
+                               cellheight=20,
+                               cellwidth=20,
+                               color=colorRampPalette(rev(brewer.pal(n = 11, name = "RdBu")))(100),
+                               breaks = seq(-max_value, max_value, length.out = 100),
+                               border_color= 'white',
+                               #annotation_col=mysampleCol, 
+                               #show_colnames = F,
+                               #annotation_colors=list(Cluster=myColorS_red,
+                               #                       treat = c("CTRL" = "darkblue", "MF9" = "darkred"),
+                               #                        day = c("D10" = "#FCE0DD", "D60" = "#C51B8A")),
+                               display_numbers = mat_ht_FDR_star,
+                               fontsize_number =15)
+
+# save the heatmap
+pdf(file =  file.path(out_plot_comp, "heatmap_comp_sortVsUnsort.pdf"), width = 15, height = 20)
+pheatmap
+dev.off()
+
+
+
+# perform ORA on the ccomparison Up and Down DEGs -----------------------------------------
+
+# get dataframe from the fits object
+dt_fits_sorted <- as.data.frame(topTags(fits_sorted$Pds5avsRenilla, n = nrow(fits_sorted$Pds5avsRenilla)))
+dt_fits_unsorted <- as.data.frame(topTags(fits_unsorted_onlyDay3$Pds5avsRenilla_D3, n = nrow(fits_unsorted_onlyDay3$Pds5avsRenilla_D3)))
+
+# add entrez ID for unsorted dt
+dt_fits_unsorted = merge(x=dt_fits_unsorted, y = mouse_genes[, 1:2], by.x = "ID", 
+                           by.y = "ensembl_gene_id")
+
+# save the list of entrezId gene for each comparison
+list_DEG <- list("Up_sorted" = na.omit(dt_fits_sorted$ENTREZID[dt_fits_sorted$FDR <= 0.05 & dt_fits_sorted$logFC > 0]),
+                 "Up_unsorted" = na.omit(dt_fits_unsorted$entrezgene_id[dt_fits_unsorted$FDR <= 0.05 & dt_fits_unsorted$logFC > 0]),
+                 "Down_sorted" = na.omit(dt_fits_sorted$ENTREZID[dt_fits_sorted$FDR <= 0.05 & dt_fits_sorted$logFC < 0]),
+                 "Down_unsorted" = na.omit(dt_fits_unsorted$entrezgene_id[dt_fits_unsorted$FDR <= 0.05 & dt_fits_unsorted$logFC < 0]))
+
+# do the comparison for the ORA
+ck <- compareCluster(geneClusters = list_DEG, fun = enrichGO, ont = "BP", OrgDb = "org.Mm.eg.db")
+
+# create the figure
+dotplot_comp <- dotplot(ck) + theme_bw() + ggtitle("Comparison between sorted and unsorted RNAseq") +
+  theme_classic() +
+  theme(plot.title = element_text(hjust = 0.2, size = 22),
+                                 axis.title = element_text(size =  18),
+                                 axis.text = element_text(size = 16),
+                                 legend.text = element_text(size = 16),
+                                 legend.title = element_text(size = 18)) 
+
+# save the figure
+saveFigures(fileName = "comp_ORA_up_Down_RNAseq", ggplot = dotplot_comp, dirPlot = out_plot_comp, A4 = T)
+
+# create the palette
+down_pal <- colorRampPalette(colors = c("azure", "dodgerblue4"))(n=100)
+up_pal <- colorRampPalette(colors = c("bisque", "brown4"))(n=100)
+
+# perform ORA
+ORA_down_BP <- enrichGO(list_DEG$Down_sorted, OrgDb = org.Mm.eg.db, ont = "BP")
+ORA_up_BP <- enrichGO(list_DEG$Up_sorted, OrgDb = org.Mm.eg.db, ont = "BP")
+ORA_down_unsort_BP <- enrichGO(list_DEG$Down_unsorted, OrgDb = org.Mm.eg.db, ont = "BP")
+ORA_up_unsort_BP <- enrichGO(list_DEG$Up_unsorted, OrgDb = org.Mm.eg.db, ont = "BP")
+
+
+# create the barplot for the paper
+down_sort_barplot <- barplot(ORA_down_BP, showCategory = 10) + theme_classic() + 
+  aes(y = reorder(Description, Count)) + 
+  scale_fill_gradientn(colors = rev(down_pal)) +
+  ylab("Pathways") + xlab("# genes") + ggtitle("top pathway GO-BP; down DEG (FDR < 5%)\n HA-Hoxa9 RNAseq, Pds5a vs Renilla ") +
+  theme(plot.title = element_text(hjust = 0.2, size = 22),
+        axis.title = element_text(size =  18),
+        axis.text = element_text(size = 16, colour = "black"),
+        legend.text = element_text(size = 14),
+        legend.title = element_text(size = 16)) 
+saveFigures(fileName = "barplot_down_sorted", ggplot = down_sort_barplot, 
+            dirPlot = out_plot_comp, A4 = T)
+
+
+down_unsort_barplot <- barplot(ORA_down_unsort_BP, showCategory = 10) + theme_classic() + 
+  aes(y = reorder(Description, Count)) + 
+  scale_fill_gradientn(colors = rev(down_pal)) +
+  ylab("Pathways") + xlab("# genes") + ggtitle("top pathway GO-BP; down DEG (FDR < 5%)\n RNAseq, Pds5a vs Renilla ") +
+  theme(plot.title = element_text(hjust = 0.2, size = 22),
+        axis.title = element_text(size =  18),
+        axis.text = element_text(size = 16, colour = "black"),
+        legend.text = element_text(size = 14),
+        legend.title = element_text(size = 16)) 
+saveFigures(fileName = "barplot_down_unsorted", ggplot = down_unsort_barplot, 
+            dirPlot = out_plot_comp, A4 = T)
+
+
+up_sort_barplot <- barplot(ORA_up_BP, showCategory = 10) + theme_classic() + 
+  aes(y = reorder(Description, Count)) + 
+  scale_fill_gradientn(colors = rev(up_pal)) +
+  ylab("Pathways") + xlab("# genes") + ggtitle("top pathway GO-BP; up DEG (FDR < 5%)\n HA-Hoxa9 RNAseq, Pds5a vs Renilla ") +
+  theme(plot.title = element_text(hjust = 0.2, size = 22),
+        axis.title = element_text(size =  18),
+        axis.text = element_text(size = 16, colour = "black"),
+        legend.text = element_text(size = 14),
+        legend.title = element_text(size = 16)) 
+saveFigures(fileName = "barplot_up_sorted", ggplot = up_sort_barplot, 
+            dirPlot = out_plot_comp, A4 = T)
+
+
+up_unsort_barplot <- barplot(ORA_up_unsort_BP, showCategory = 10) + theme_classic() + 
+  aes(y = reorder(Description, Count)) + 
+  scale_fill_gradientn(colors = rev(up_pal)) +
+  ylab("Pathways") + xlab("# genes") + ggtitle("top pathway GO-BP; up DEG (FDR < 5%)\n RNAseq, Pds5a vs Renilla ") +
+  theme(plot.title = element_text(hjust = 0.2, size = 22),
+        axis.title = element_text(size =  18),
+        axis.text = element_text(size = 16, colour = "black"),
+        legend.text = element_text(size = 14),
+        legend.title = element_text(size = 16)) 
+saveFigures(fileName = "barplot_up_unsorted", ggplot = up_unsort_barplot, 
+            dirPlot = out_plot_comp, A4 = T)
