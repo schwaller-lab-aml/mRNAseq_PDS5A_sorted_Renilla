@@ -197,6 +197,141 @@ saveGseaPlot2_paper <- function(gseaResult_custom, geneSetID, Dir_custom){
 }
 
 
+# create a customized volcanoplots function based on getVocanoplot coming from the DE_functions.R
+getVolcanoplot_paper <-  function(dgeobject, FC = NULL, FDR_cutoff= 0.05, genes = NULL, 
+                                  addGenes = T, setAxis = F, nbGenes = NULL,
+                                  yaxis = NULL, xaxis = NULL, title = NULL){
+  #### check the parameters
+  
+  # check dgeobject
+  if(is.data.frame(dgeobject)){
+    dge_DEG <- dgeobject
+  } else if(class(dgeobject) == "DGELRT"){
+    dge_DEG <- as.data.frame(topTags(dgeobject, n = nrow(dgeobject)))
+  } else stop("dgeobject is not a dataframe or a DGELRT object (see EdgeR package documentation for more details")
+  
+  # check FDR_cutoff
+  if(!is.numeric(FDR_cutoff)) stop("FDR_cutoff must be numeric")
+  
+  # check genes
+  if(!is.logical(addGenes)) stop("addGenes must be boolean")
+  if(addGenes & (!is.null(genes))){
+    if(is.character(genes)){
+      if(!is.vector(genes)) stop("genes must be a vector")
+    } else stop("genes must contain character")
+  }
+  
+  # check setAxis
+  if(!is.logical(setAxis)) stop("setAxis must be boolean")
+  
+  # check the nbGenes
+  if(addGenes & (!is.null(nbGenes))){
+    if(!is.numeric(nbGenes)) stop("nbGenes must be numeric")
+  }
+  
+  # check the y-axis
+  if((!is.numeric(yaxis)) & (!is.null(yaxis))){
+    stop("y-axis is not a numerical values!")
+  } else if((is.numeric(yaxis)) & (!is.null(yaxis))){
+    if(length(yaxis) != 2){
+      stop("yaxis must be a vector of length 2.")
+    }
+  }
+  
+  # add the colors
+  dge_DEG$color <- "gray60"
+  dge_DEG$color[(dge_DEG$FDR <= FDR_cutoff) & (dge_DEG$logFC <= 0)] <- "darkblue"
+  dge_DEG$color[(dge_DEG$FDR <= FDR_cutoff) & (dge_DEG$logFC >= 0)] <- "red"
+  
+  # count the DEG
+  list_count_DEG <- list("Up" = nrow(filter(dge_DEG, color == "red")),
+                         "Down" = nrow(filter(dge_DEG, color == "darkblue")))
+  
+  
+  # select genes to display
+  if(addGenes){
+    
+    # select the genes
+    if(is.null(genes)){
+      all_genes <- dge_DEG$SYMBOL[dge_DEG$FDR <= FDR_cutoff]  
+    }
+    
+    # select genes according to the count
+    if(!is.null(nbGenes)){
+      
+      # select the dataframe according to the FDR
+      tmp_data <- dge_DEG[dge_DEG$FDR <= FDR_cutoff,]  
+      
+      # select the ordered genes
+      tmp_genes <- tmp_data$SYMBOL[order(tmp_data$FDR)]
+      
+      # remove genes already selected
+      if(!is.null(genes)) tmp_genes <- tmp_genes[!(tmp_genes %in% genes)]
+      
+      # select the genes according to the nbGenes
+      if(nbGenes < length(tmp_genes)){
+        tmp_genes <- head(tmp_genes, n= nbGenes)
+      }
+      
+      # concatenate the genes
+      if(!is.null(genes)){
+        genes <- c(genes, tmp_genes)
+      } else genes <- tmp_genes
+    } else if(is.null(genes)) genes <- all_genes
+  }
+  
+  volcano <- ggplot(dge_DEG, aes(x=logFC, y=-log10(FDR), color=color)) + 
+    theme_bw() + geom_point(alpha=0.5, color=dge_DEG$color, size = 3) + 
+    geom_hline(yintercept = -log10(FDR_cutoff)) + 
+    geom_text(x = xaxis[1], y = yaxis[2], label= paste0("# down = ", list_count_DEG$Down), color = "darkblue", hjust = 0, size = 8, family = "sans") +
+    geom_text(x = xaxis[2], y = yaxis[2], label= paste0("# up = ", list_count_DEG$Up), color = "red", hjust = 1, size = 8, family = "sans") +
+    theme(plot.title = element_text(hjust = 0.5, size = 30),
+          axis.title = element_text(size = 22, colour = "black"),
+          axis.text = element_text(size = 20, colour = "black"),
+          panel.grid.minor = element_blank(),
+          panel.grid.major = element_blank(),
+          panel.border = element_rect(colour = "black", linewidth = 1)) +
+    xlab("log2 (FC)") + ylab("-log10 (FDR)") +
+    geom_vline(xintercept = 0) 
+  
+  # add genes  
+  # select significant genes
+  genes <- intersect(dge_DEG$SYMBOL[dge_DEG$FDR <= FDR_cutoff], genes)
+  if(addGenes){
+    volcano <- volcano +
+      geom_text_repel(data=subset(dge_DEG[dge_DEG$SYMBOL %in% genes,]), 
+                      color="black", aes(label=SYMBOL), size =8,
+                      min.segment.length = Inf)
+  } 
+  
+  
+  # set the x-axis
+  if(setAxis){
+    
+    # get the max values
+    max_x <- ceiling(max(na.omit(abs(dge_DEG$logFC))))
+    volcano <- volcano + xlim(-max_x, max_x)
+  }
+  if(!is.null(xaxis)){
+    volcano <- volcano + xlim(xaxis)
+  }
+  #volcano <- volcano + ggtitle(title)
+  
+  # set the y-axis
+  if(!is.null(yaxis)){
+    volcano <- volcano + ylim(yaxis)
+  }
+  
+  # add the title
+  if(!is.null(title)){
+    volcano <- volcano + ggtitle(title)
+  }
+  
+  # return the plot
+  return(volcano)
+}
+
+
 ## create the object -----------------------------------------
 
 # create the output directory
@@ -1002,7 +1137,7 @@ volc <- getVolcanoplot(fits$Pds5avsRenilla, genes = master_list_Crispr)
 saveFigures(fileName = "volcanoplot_final_crisprList_Pds5avsRenilla", ggplot = volc, dirPlot = "Output/DEA/Plot/", A4 = T)
 
 # update the volcanoplot
-volc <- getVolcanoplot(fits$Pds5avsRenilla, genes = c("Hoxa9", "Meis1", "Pds5a"), title = "PDS5A vs Renilla")
+volc <- getVolcanoplot(fits$Pds5avsRenilla, genes = c("Hoxa9", "Meis1", "Pds5a", "Pbx3", "KMT2A-MLLT3", "Pds5b"), title = "PDS5A vs Renilla")
 volc <- volc + theme_classic() + theme(plot.title = element_text(hjust = 0.5, size = 30),
                                        axis.title = element_text(size = 22),
                                        axis.text = element_text(size = 20))
@@ -1026,7 +1161,7 @@ dt_fits_uns_D3 = merge(x = dt_fits_uns_D3, y = mouse_genes[, c(1,3)],
 colnames(dt_fits_uns_D3)[9] = "SYMBOL"
 
 # update the volcanoplot
-volc <- getVolcanoplot(dt_fits_uns_D3, genes = c("Hoxa9", "Meis1", "Pds5a"), title = "PDS5A vs Renilla")
+volc <- getVolcanoplot(dt_fits_uns_D3, genes = c("Hoxa9", "Meis1", "Pds5a", "Pbx3", "KMT2A-MLLT3", "Pds5b"), title = "PDS5A vs Renilla")
 volc <- volc + theme_classic() + theme(plot.title = element_text(hjust = 0.5, size = 30),
                                        axis.title = element_text(size = 22),
                                        axis.text = element_text(size = 20))

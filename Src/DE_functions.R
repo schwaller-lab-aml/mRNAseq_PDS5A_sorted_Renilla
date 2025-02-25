@@ -630,7 +630,7 @@ EnrichmentTerm_Analysis <- function(common, outputDir, mart, universe = NULL, si
 #   nbGenes, numeric value, indicate the number of significant genes to display (NULL by default)
 #   yaxis, numeric values, vector object, must indicate the limit for the y-axis with 2 values (minimal and maximal), NULL by default
 #####
-getVolcanoplot <-  function(dgeobject, FC = NULL, FDR= 0.05, genes = NULL,  addGenes = T, setAxis = F, nbGenes = NULL, yaxis = NULL){
+getVolcanoplot <-  function(dgeobject, FC = NULL, FDR= 0.05, genes = NULL,  addGenes = T, setAxis = F, nbGenes = NULL, yaxis = NULL, title = NULL){
   
   #### check the parameters
   
@@ -660,18 +660,17 @@ getVolcanoplot <-  function(dgeobject, FC = NULL, FDR= 0.05, genes = NULL,  addG
     if(!is.numeric(nbGenes)) stop("nbGenes must be numeric")
   }
   
-  # check the y-axis
-  if((!is.numeric(yaxis)) & (!is.null(yaxis))){
-    stop("y-axis is not a nemurical values!")
-  } else if((is.numeric(yaxis)) & (!is.null(yaxis))){
-    if(length(yaxis) != 2){
-      stop("yaxis must be a vector of length 2.")
-    }
-  }
   
   # add the colors
-  dge_DEG$color <- "darkblue"
-  dge_DEG$color[dge_DEG$FDR <= FDR] <- "red"
+  dge_DEG$color <- "gray60"
+  dge_DEG$color[(dge_DEG$FDR <= FDR) & (dge_DEG$logFC <= 0)] <- "darkblue"
+  dge_DEG$color[(dge_DEG$FDR <= FDR) & (dge_DEG$logFC >= 0)] <- "red"
+  
+  
+  # count the DEG
+  list_count_DEG <- list("Up" = nrow(filter(dge_DEG, color == "red")),
+                         "Down" = nrow(filter(dge_DEG, color == "darkblue")))
+  
   
   # select genes to display
   if(addGenes){
@@ -705,14 +704,32 @@ getVolcanoplot <-  function(dgeobject, FC = NULL, FDR= 0.05, genes = NULL,  addG
     } else if(is.null(genes)) genes <- all_genes
   }
   
+  
+  # get limits to axis
+  val_yaxis <- max(-log10(dge_DEG$FDR))
+  
+  
   volcano <- ggplot(dge_DEG, aes(x=logFC, y=-log10(FDR), color=color)) + 
-    theme_bw() + geom_point(alpha=0.5, color=dge_DEG$color)
+    theme_bw() + geom_point(alpha=0.5, color=dge_DEG$color, size = 3) +
+    geom_hline(yintercept = -log10(FDR_cutoff)) + 
+    geom_text(x = min(dge_DEG$logFC), y = val_yaxis, label= paste0("# down = ", list_count_DEG$Down), color = "darkblue", hjust = 0, size = 8, family = "sans") +
+    geom_text(x = max(dge_DEG$logFC), y = val_yaxis, label= paste0("# up = ", list_count_DEG$Up), color = "red", hjust = 1, size = 8, family = "sans") +
+    theme(plot.title = element_text(hjust = 0.5, size = 30),
+          axis.title = element_text(size = 22, colour = "black"),
+          axis.text = element_text(size = 20, colour = "black"),
+          panel.grid.minor = element_blank(),
+          panel.grid.major = element_blank(),
+          panel.border = element_rect(colour = "black", linewidth = 1)) +
+    xlab("log2 (FC)") + ylab("-log10 (FDR)") +
+    geom_vline(xintercept = 0) 
   
   # add genes  
   if(addGenes){
     volcano <- volcano +
-      geom_text_repel(data=subset(dge_DEG[dge_DEG$SYMBOL %in% genes,]), color="black", aes(label=SYMBOL), size =5)
-  } 
+      geom_label_repel(data=subset(dge_DEG[dge_DEG$SYMBOL %in% genes,]), 
+                      color="black", aes(label=SYMBOL), size =8,
+                      min.segment.length = Inf)
+    } 
   
   
   # set the x-axis
@@ -727,6 +744,11 @@ getVolcanoplot <-  function(dgeobject, FC = NULL, FDR= 0.05, genes = NULL,  addG
   # set the y-axis
   if(!is.null(yaxis)){
     volcano <- volcano + ylim(yaxis)
+  }
+  
+  # add the title
+  if(!is.null(title)){
+    volcano <- volcano + ggtitle(title)
   }
   
   # return the plot
