@@ -727,8 +727,7 @@ getVolcanoplot <-  function(dgeobject, FC = NULL, FDR= 0.05, genes = NULL,  addG
   if(addGenes){
     volcano <- volcano +
       geom_label_repel(data=subset(dge_DEG[dge_DEG$SYMBOL %in% genes,]), 
-                      color="black", aes(label=SYMBOL), size =8,
-                      min.segment.length = Inf)
+                      color="black", aes(label=SYMBOL), size =8)#, min.segment.length = Inf
     } 
   
   

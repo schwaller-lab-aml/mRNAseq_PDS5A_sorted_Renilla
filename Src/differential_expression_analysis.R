@@ -300,8 +300,8 @@ getVolcanoplot_paper <-  function(dgeobject, FC = NULL, FDR_cutoff= 0.05, genes 
   if(addGenes){
     volcano <- volcano +
       geom_text_repel(data=subset(dge_DEG[dge_DEG$SYMBOL %in% genes,]), 
-                      color="black", aes(label=SYMBOL), size =8,
-                      min.segment.length = Inf)
+                      color="black", aes(label=SYMBOL), size =8)#, min.segment.length = Inf
+    
   } 
   
   
