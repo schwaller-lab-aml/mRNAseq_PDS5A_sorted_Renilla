@@ -615,7 +615,7 @@ up_pal <- colorRampPalette(colors = c("bisque", "brown4"))(n=100)
 # perform ORA
 ORA_down_BP <- enrichGO(list_DEG$Down_sorted, OrgDb = org.Mm.eg.db, ont = "BP")
 ORA_up_BP <- enrichGO(list_DEG$Up_sorted, OrgDb = org.Mm.eg.db, ont = "BP")
-ORA_down_unsort_BP <- enrichGO(list_DEG$Down_unsorted, OrgDb = org.Mm.eg.db, ont = "BP")
+ORA_down_unsort_BP_2 <- enrichGO(list_DEG$Down_unsorted, OrgDb = org.Mm.eg.db, ont = "BP")
 ORA_up_unsort_BP <- enrichGO(list_DEG$Up_unsorted, OrgDb = org.Mm.eg.db, ont = "BP")
 
 
@@ -670,3 +670,58 @@ up_unsort_barplot <- barplot(ORA_up_unsort_BP, showCategory = 10) + theme_classi
         legend.title = element_text(size = 16)) 
 saveFigures(fileName = "barplot_up_unsorted", ggplot = up_unsort_barplot, 
             dirPlot = out_plot_comp, A4 = T)
+
+
+## add custom pathways to Down DEGs -----------------------------------------
+# source: https://yulab-smu.top/biomedical-knowledge-mining-book/universal-api.html
+
+# example
+cell_marker_data <- vroom::vroom('http://bio-bigdata.hrbmu.edu.cn/CellMarker/download/Human_cell_markers.txt')
+
+# create the dataframe from the custom pathways
+dt_custom_pathways <- NULL
+for(path in names(custom_pathways)){
+  
+  dt_custom_pathways <- rbind(dt_custom_pathways, data.frame("pathway" = path, "genes" = custom_pathways[[path]]))
+  
+}
+
+# get the list of ensemblID for the down unsorted DEG
+unsorted_down <- na.omit(dt_fits_unsorted$ID[dt_fits_unsorted$FDR <= 0.05 & dt_fits_unsorted$logFC < 0])
+
+
+# perform the ORA based on the custom pathways
+ORA_result_500 <- enricher(unsorted_down, TERM2GENE = dt_custom_pathways)
+ORA_result_1200 <- enricher(unsorted_down, TERM2GENE = dt_custom_pathways, maxGSSize = 1200) # to take in account the limit for Hoxa9 repressed
+
+
+# add Slany result for down genes
+merge_table <- rbind(ORA_down_unsort_BP@result, ORA_result_1200@result[c(1,3), ])
+
+# sort the table 
+merge_table = merge_table[sort.int(merge_table$Count, decreasing = T, index.return = T)$ix, ]
+
+# update the pathway names
+merge_table$Description <- gsub(pattern = "Slany", replacement = "", merge_table$Description)
+merge_table$Description <- gsub(pattern = "induced", replacement = "activated", merge_table$Description)
+
+
+# create the merge ORA result
+merge_ORA_res <- ORA_down_unsort_BP
+merge_ORA_res@result = merge_table
+
+
+
+# create the barplot
+barplot_paper <- barplot(merge_ORA_res, showCategory = 10) + theme_classic() +
+  aes(y = reorder(Description, Count)) + 
+  scale_fill_gradientn(colors = rev(down_pal)) +
+  ylab("Pathways") + xlab("# genes") + ggtitle("top enrichment pathway; Down DEG (FDR < 0.05)") +
+  theme(plot.title = element_text(hjust = 0.2, size = 22),
+        axis.title = element_text(size =  18),
+        axis.text = element_text(size = 16, colour = "black"),
+        legend.text = element_text(size = 14),
+        legend.title = element_text(size = 16))
+
+# save the plot in pdf files
+saveFigures(fileName = "barplot_down_unsorted_Slany", ggplot = barplot_paper, dirPlot = out_plot_comp, A4 = T)
