@@ -1673,3 +1673,23 @@ venn <- ggVennDiagram(list_DEGs, label_alpha = 0, label = "count") +
   theme(legend.position = "none") + scale_fill_gradient(low="grey90",high = "red")
 venn
 saveFigures("comparisons_DEGs_HA-RN2_Meis1_Down", ggplot = venn, dirPlot = out_dir_comp)
+
+
+
+# export the count to file for GEO submission -----------------------------
+
+# extract the count information
+count <- as.data.frame(dge$counts)
+
+# extract the gene information
+genes <- dge$genes
+
+# merge the count with the gene information
+counts_RNAseq <- cbind(genes[,c(8,2)], count)
+
+# change ID to genes
+colnames(counts_RNAseq)[1:2] = c("genes", "external_gene_name")
+
+# write in text files
+write.table(counts_RNAseq, file = "Output/counts_RNAseq_mm10_HA_sgPds5a.txt", 
+            quote = F, sep = "\t", row.names = F)
