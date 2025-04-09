@@ -672,6 +672,62 @@ saveFigures(fileName = "barplot_up_unsorted", ggplot = up_unsort_barplot,
             dirPlot = out_plot_comp, A4 = T)
 
 
+
+# create the table of genes
+genes <- getBM(filters = "ensembl_gene_id",
+               attributes = c("ensembl_gene_id","entrezgene_id", "external_gene_name"),
+               values = common,
+               mart = mart)
+
+
+# select the list gene for the database
+m_t2g <- msigdbr(species = "Mus musculus", category = "H") %>% dplyr::select(gs_name, entrez_gene)
+
+# perform the enrichment analysis
+enr <- enricher(list_DEG$Down_unsorted, TERM2GENE = m_t2g)
+enr <- setReadable(enr, OrgDb = org.Mm.eg.db, keyType = "ENTREZID") # convert the genesymbol name
+
+dotplot(enr, showCategory=20)  + 
+  ggtitle(title) + theme(title = element_text(size = 20, face = "bold"))
+
+down_unsort_barplot <- barplot(enr, showCategory = 10) + theme_classic() + 
+  aes(y = reorder(Description, Count)) + 
+  scale_fill_gradientn(colors = rev(down_pal)) +
+  ylab("Pathways") + xlab("# genes") + ggtitle("top pathway Hallmark; down DEG (FDR < 5%)\n RNAseq, Pds5a vs Renilla ") +
+  theme(plot.title = element_text(hjust = 0.2, size = 22),
+        axis.title = element_text(size =  18),
+        axis.text = element_text(size = 16, colour = "black"),
+        legend.text = element_text(size = 14),
+        legend.title = element_text(size = 16)) 
+saveFigures(fileName = "barplot_down_unsorted_hallmark", ggplot = down_unsort_barplot, 
+            dirPlot = out_plot_comp, A4 = T)
+
+
+
+
+enr <- enricher(list_DEG$Up_unsorted, TERM2GENE = m_t2g)
+enr <- setReadable(enr, OrgDb = org.Mm.eg.db, keyType = "ENTREZID") # convert the genesymbol name
+
+dotplot(enr, showCategory=20)  + 
+  ggtitle(title) + theme(title = element_text(size = 20, face = "bold"))
+
+up_unsort_barplot <- barplot(enr, showCategory = 10) + theme_classic() + 
+  aes(y = reorder(Description, Count)) + 
+  scale_fill_gradientn(colors = rev(up_pal)) +
+  ylab("Pathways") + xlab("# genes") + ggtitle("top pathway Hallmark; up DEG (FDR < 5%)\n RNAseq, Pds5a vs Renilla ") +
+  theme(plot.title = element_text(hjust = 0.2, size = 22),
+        axis.title = element_text(size =  18),
+        axis.text = element_text(size = 16, colour = "black"),
+        legend.text = element_text(size = 14),
+        legend.title = element_text(size = 16)) 
+saveFigures(fileName = "barplot_up_unsorted_hallmark", ggplot = up_unsort_barplot, 
+            dirPlot = out_plot_comp, A4 = T)
+
+
+
+
+
+
 ## add custom pathways to Down DEGs -----------------------------------------
 # source: https://yulab-smu.top/biomedical-knowledge-mining-book/universal-api.html
 
