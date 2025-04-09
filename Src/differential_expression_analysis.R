@@ -17,6 +17,7 @@ library(tidyverse)
 library(pheatmap)
 library(RColorBrewer)
 library(ggVennDiagram)
+library(ggrepel)
 
 
 ## load the functions -----------------------------------------
