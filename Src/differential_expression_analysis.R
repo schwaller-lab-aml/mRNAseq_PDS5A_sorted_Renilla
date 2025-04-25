@@ -1144,7 +1144,7 @@ volc <- getVolcanoplot(fits$Pds5avsRenilla, genes = c("Hoxa9", "Meis1", "Pds5a",
 volc <- volc + theme_classic() + theme(plot.title = element_text(hjust = 0.5, size = 30),
                                        axis.title = element_text(size = 22),
                                        axis.text = element_text(size = 20))
-saveFigures(fileName = "volcanoplot_final_paper_Pds5avsRenilla_v2", ggplot = volc, dirPlot = "Output/DEA/Plot/", A4 = T)
+saveFigures(fileName = "volcanoplot_final_paper_Pds5avsRenilla_v2", ggplot = volc, dirPlot = "Output/DEA/Plot/")
 
 
 ## create the volcanoplot for the unsorted RNAseq dataset -------------------------------------------------
@@ -1168,7 +1168,7 @@ volc <- getVolcanoplot(dt_fits_uns_D3, genes = c("Hoxa9", "Meis1", "Pds5a", "Pbx
 volc <- volc + theme_classic() + theme(plot.title = element_text(hjust = 0.5, size = 30),
                                        axis.title = element_text(size = 22),
                                        axis.text = element_text(size = 20))
-saveFigures(fileName = "volcanoplot_final_paper_Pds5avsRenilla_uns_3Days_2", ggplot = volc, dirPlot = "Output/DEA/Plot/", A4 = T)
+saveFigures(fileName = "volcanoplot_final_paper_Pds5avsRenilla_uns_3Days_2", ggplot = volc, dirPlot = "Output/DEA/Plot/")
 
 
 # create heatmap for DEG against the Slany's list -------------------------------------------------
