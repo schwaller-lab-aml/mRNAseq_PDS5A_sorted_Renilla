@@ -14,6 +14,7 @@ library(writexl)
 library(ggpubr)
 library(ggVennDiagram)
 library(pheatmap)
+library(openxlsx)
 
 
 
@@ -781,3 +782,137 @@ barplot_paper <- barplot(merge_ORA_res, showCategory = 10) + theme_classic() +
 
 # save the plot in pdf files
 saveFigures(fileName = "barplot_down_unsorted_Slany", ggplot = barplot_paper, dirPlot = out_plot_comp, A4 = T)
+
+
+
+
+
+# comparison with scRNAseq results ----------------------------------------
+
+# create the output directory for the comparison with the scRNAseq
+out_scRNAseq <- create_dir(path = "Output/DEA/Comparison_scRNAseq_RNAseq_pathway")
+
+# load the fits
+fits_Athimed_allPhase_finalAnnot <- readRDS(file = "/Users/Jonathan/Documents/Jurg_team/Federica/scrnaseq_amandine_d10_d60_remapping_starsolo/Rds/Athimed_analysis_scRNAseq/CTR_D10_D60_final_annotation/edgeR_fits_annotations_allcomp.rds")
+
+# get the list of down genes in the sorted RNAseq
+dt_fits_sorted_DEG <- as.data.frame(topTags(fits_sorted$Pds5avsRenilla, n = nrow(fits_sorted$Pds5avsRenilla), p.value = 0.05))
+dt_fits_sorted_down <- dt_fits_sorted %>% filter(logFC < 0) %>% filter(FDR < 0.05)
+
+# extract the up genes in the gran-1 cluster
+dt_gran1_D10_DEG_FDR0.1 <- as.data.frame(topTags(fits_Athimed_allPhase_finalAnnot$granu1.D10, n = nrow(fits_Athimed_allPhase_finalAnnot$granu1.D10), p.value = 0.1))
+dt_gran1_D10_DEG_FDR0.1_up <- dt_gran1_D10_DEG_FDR0.1 %>% filter(logFC > 0)
+
+# extract the up genes in the gran-2 cluster
+dt_gran2_D10_DEG_FDR0.1 <- as.data.frame(topTags(fits_Athimed_allPhase_finalAnnot$granu2.D10, n = nrow(fits_Athimed_allPhase_finalAnnot$granu2.D10), p.value = 0.1))
+dt_gran2_D10_DEG_FDR0.1_up <- dt_gran2_D10_DEG_FDR0.1 %>% filter(logFC > 0)
+
+# extract the up genes in the gran-3 cluster
+dt_gran3_D10_DEG_FDR0.1 <- as.data.frame(topTags(fits_Athimed_allPhase_finalAnnot$granu3.D10, n = nrow(fits_Athimed_allPhase_finalAnnot$granu3.D10), p.value = 0.1))
+dt_gran3_D10_DEG_FDR0.1_up <- dt_gran3_D10_DEG_FDR0.1 %>% filter(logFC > 0)
+
+
+# create the table to summarize the results comparisons
+dt_comp_RNA_scRNA <- data.frame("Gene" = dt_fits_sorted_DEG$SYMBOL,
+                                "logFC" = dt_fits_sorted_DEG$logFC)
+
+# add column to replace the logFC to up or down
+dt_comp_RNA_scRNA$DEG_orientation <- ifelse(dt_comp_RNA_scRNA$logFC < 0, "Down", "Up")
+
+# add scRNAseq results by cluster (FDR < 10%)
+scRNAseq_clst <- c("GMPgranulocytesprog.D10", "GMPgranulocytesprog.D60", "granu1.D10", 
+                   "granu1.D60", "granu2.D10", "granu2.D60", "granu3.D10", "granu3.D60",
+                   "granu4.D10", "granu4.D60") # based on MYC target pathway from Msig C2 database
+for(clust in scRNAseq_clst){
+  
+   print(paste0("Add the result from the cluster ", clust))
+  
+  # get the fit
+  fit_tmp <- fits_Athimed_allPhase_finalAnnot[[clust]]
+  
+  # get the dysregulated result
+  dt_tmp <- as.data.frame(topTags(fit_tmp, n = nrow(fit_tmp), p.value = 0.1))
+  
+  # add column to the dataframe
+  dt_comp_RNA_scRNA$tmp <- NA
+  
+  # get down genes
+  down <- dt_tmp %>% filter(logFC < 0) %>% select(SYMBOL)
+
+  # get up genes
+  up <- dt_tmp %>% filter(logFC > 0) %>% select(SYMBOL)
+  
+  # update the tmp column
+  dt_comp_RNA_scRNA$tmp[dt_comp_RNA_scRNA$Gene %in% down$SYMBOL] = "Down"
+  dt_comp_RNA_scRNA$tmp[dt_comp_RNA_scRNA$Gene %in% up$SYMBOL] = "Up"
+  
+  # update the colnames
+  colnames(dt_comp_RNA_scRNA)[grep(pattern = "tmp", colnames(dt_comp_RNA_scRNA))] = paste0("DEG_", clust)
+  colnames(dt_comp_RNA_scRNA) = gsub(pattern = ".", replacement = "_", colnames(dt_comp_RNA_scRNA), fixed = T) 
+}
+
+# count in how many the clusters in scRNAseq the gene was found dysregulated
+dt_comp_RNA_scRNA$count_clusters = rowSums(!is.na(dt_comp_RNA_scRNA[,4:13]))
+
+# select the gene list for the Slany result
+Slany_Hoxa9_rep <- mouse_genes[mouse_genes$ensembl_gene_id %in% dt_custom_pathways$genes[dt_custom_pathways$pathway == "Slany Hoxa9 repressed" ], ]
+Slany_Hoxa9_act <- mouse_genes[mouse_genes$ensembl_gene_id %in% dt_custom_pathways$genes[dt_custom_pathways$pathway == "Slany Hoxa9 activated" ], ]
+Slany_Meis1_ind <- mouse_genes[mouse_genes$ensembl_gene_id %in% dt_custom_pathways$genes[dt_custom_pathways$pathway == "Slany Meis1 induced" ], ]
+Slany_Meis1_rep <- mouse_genes[mouse_genes$ensembl_gene_id %in% dt_custom_pathways$genes[dt_custom_pathways$pathway == "Slany Meis1 repressed" ], ]
+
+# add information about the gene set pathway
+dt_comp_RNA_scRNA$Slany_Hoxa9_rep = dt_comp_RNA_scRNA$Gene %in%  Slany_Hoxa9_rep$external_gene_name
+dt_comp_RNA_scRNA$Slany_Hoxa9_act = dt_comp_RNA_scRNA$Gene %in%  Slany_Hoxa9_act$external_gene_name
+dt_comp_RNA_scRNA$Slany_Meis1_ind = dt_comp_RNA_scRNA$Gene %in%  Slany_Meis1_ind$external_gene_name
+dt_comp_RNA_scRNA$Slany_Meis1_rep = dt_comp_RNA_scRNA$Gene %in%  Slany_Meis1_rep$external_gene_name
+dt_comp_RNA_scRNA$myc_target_v1 = dt_comp_RNA_scRNA$Gene %in%  myc_target_v1$external_gene_name
+dt_comp_RNA_scRNA$myc_target_v2 = dt_comp_RNA_scRNA$Gene %in%  myc_target_v2$external_gene_name
+
+# order according to the count of clusters
+dt_comp_RNA_scRNA = dt_comp_RNA_scRNA[sort.int(dt_comp_RNA_scRNA$count_clusters, decreasing = T, index.return = T)$ix,]
+
+# export in excel files
+## create and write workbook
+wb <- openxlsx::createWorkbook()
+
+## create style
+trueStyle <- createStyle(fontColour = "green4", bgFill = "#B3E2CD")
+downStyle <- createStyle(fontColour = "blue", bgFill = "#29B5E6")
+upStyle <- createStyle(fontColour = "darkred", bgFill = "#fc7f7f")
+
+## create the sheet for the Up-Up DEGs
+sheet = "RNAseq DEG (FDR < 5%)"
+addWorksheet(wb, sheet)
+
+# create style, in this case bold header
+header_st <- createStyle(textDecoration = "Bold")
+
+# write the data in the excel file
+writeData(wb, sheet = sheet, x = dt_comp_RNA_scRNA, headerStyle = header_st)
+
+# add format
+conditionalFormatting(wb, 
+                      sheet = sheet, 
+                      cols = 2:(ncol(dt_comp_RNA_scRNA)),
+                      rows = 2:(nrow(dt_comp_RNA_scRNA)+1),
+                      type = "contains",
+                      rule = "TRUE", 
+                      style = trueStyle)
+conditionalFormatting(wb, 
+                      sheet = sheet, 
+                      cols = 2:(ncol(dt_comp_RNA_scRNA)),
+                      rows = 2:(nrow(dt_comp_RNA_scRNA)+1),
+                      type = "contains",
+                      rule = "Down", 
+                      style = downStyle)
+conditionalFormatting(wb, 
+                      sheet = sheet, 
+                      cols = 2:(ncol(dt_comp_RNA_scRNA)),
+                      rows = 2:(nrow(dt_comp_RNA_scRNA)+1),
+                      type = "contains",
+                      rule = "Up", 
+                      style = upStyle)
+
+
+# save in the excel file
+openxlsx::saveWorkbook(wb, file = file.path(out_scRNAseq, "comparison_DEG_scRNAseq_pathways.xlsx"), overwrite = T)
