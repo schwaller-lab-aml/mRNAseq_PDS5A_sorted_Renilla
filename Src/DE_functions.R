@@ -712,8 +712,10 @@ getVolcanoplot <-  function(dgeobject, FC = NULL, FDR= 0.05, genes = NULL,  addG
   volcano <- ggplot(dge_DEG, aes(x=logFC, y=-log10(FDR), color=color)) + 
     theme_bw() + geom_point(alpha=0.5, color=dge_DEG$color, size = 3) +
     geom_hline(yintercept = -log10(FDR_cutoff)) + 
-    geom_text(x = min(dge_DEG$logFC), y = val_yaxis, label= paste0("# down = ", list_count_DEG$Down), color = "darkblue", hjust = 0, size = 8, family = "sans") +
-    geom_text(x = max(dge_DEG$logFC), y = val_yaxis, label= paste0("# up = ", list_count_DEG$Up), color = "red", hjust = 1, size = 8, family = "sans") +
+    #geom_text(x = min(dge_DEG$logFC), y = val_yaxis, label= paste0("# down = ", list_count_DEG$Down), color = "darkblue", hjust = 0, size = 8, family = "sans") +
+    #geom_text(x = max(dge_DEG$logFC), y = val_yaxis, label= paste0("# up = ", list_count_DEG$Up), color = "red", hjust = 1, size = 8, family = "sans") +
+    annotate(geom = "text", x = min(dge_DEG$logFC), y = val_yaxis, label= paste0("# down = ", list_count_DEG$Down), color = "darkblue", hjust = 0, size = 8, family = "sans") +
+    annotate(geom = "text", x = max(dge_DEG$logFC), y = val_yaxis, label= paste0("# up = ", list_count_DEG$Up), color = "red", hjust = 1, size = 8, family = "sans") +
     theme(plot.title = element_text(hjust = 0.5, size = 30),
           axis.title = element_text(size = 22, colour = "black"),
           axis.text = element_text(size = 20, colour = "black"),

@@ -284,8 +284,10 @@ getVolcanoplot_paper <-  function(dgeobject, FC = NULL, FDR_cutoff= 0.05, genes 
   volcano <- ggplot(dge_DEG, aes(x=logFC, y=-log10(FDR), color=color)) + 
     theme_bw() + geom_point(alpha=0.5, color=dge_DEG$color, size = 3) + 
     geom_hline(yintercept = -log10(FDR_cutoff)) + 
-    geom_text(x = xaxis[1], y = yaxis[2], label= paste0("# down = ", list_count_DEG$Down), color = "darkblue", hjust = 0, size = 8, family = "sans") +
-    geom_text(x = xaxis[2], y = yaxis[2], label= paste0("# up = ", list_count_DEG$Up), color = "red", hjust = 1, size = 8, family = "sans") +
+    # geom_text(x = xaxis[1], y = yaxis[2], label= paste0("# down = ", list_count_DEG$Down), color = "darkblue", hjust = 0, size = 8, family = "sans") +
+    # geom_text(x = xaxis[2], y = yaxis[2], label= paste0("# up = ", list_count_DEG$Up), color = "red", hjust = 1, size = 8, family = "sans") +
+    annotate(geom = "text", x = min(dge_DEG$logFC), y = val_yaxis, label= paste0("# down = ", list_count_DEG$Down), color = "darkblue", hjust = 0, size = 8, family = "sans") +
+    annotate(geom = "text", x = max(dge_DEG$logFC), y = val_yaxis, label= paste0("# up = ", list_count_DEG$Up), color = "red", hjust = 1, size = 8, family = "sans") +
     theme(plot.title = element_text(hjust = 0.5, size = 30),
           axis.title = element_text(size = 22, colour = "black"),
           axis.text = element_text(size = 20, colour = "black"),
@@ -1142,7 +1144,7 @@ volc <- getVolcanoplot(fits$Pds5avsRenilla, genes = c("Hoxa9", "Meis1", "Pds5a",
 volc <- volc + theme_classic() + theme(plot.title = element_text(hjust = 0.5, size = 30),
                                        axis.title = element_text(size = 22),
                                        axis.text = element_text(size = 20))
-saveFigures(fileName = "volcanoplot_final_paper_Pds5avsRenilla", ggplot = volc, dirPlot = "Output/DEA/Plot/", A4 = T)
+saveFigures(fileName = "volcanoplot_final_paper_Pds5avsRenilla_v2", ggplot = volc, dirPlot = "Output/DEA/Plot/", A4 = T)
 
 
 ## create the volcanoplot for the unsorted RNAseq dataset -------------------------------------------------
@@ -1166,7 +1168,7 @@ volc <- getVolcanoplot(dt_fits_uns_D3, genes = c("Hoxa9", "Meis1", "Pds5a", "Pbx
 volc <- volc + theme_classic() + theme(plot.title = element_text(hjust = 0.5, size = 30),
                                        axis.title = element_text(size = 22),
                                        axis.text = element_text(size = 20))
-saveFigures(fileName = "volcanoplot_final_paper_Pds5avsRenilla_uns_3Days", ggplot = volc, dirPlot = "Output/DEA/Plot/", A4 = T)
+saveFigures(fileName = "volcanoplot_final_paper_Pds5avsRenilla_uns_3Days_2", ggplot = volc, dirPlot = "Output/DEA/Plot/", A4 = T)
 
 
 # create heatmap for DEG against the Slany's list -------------------------------------------------
