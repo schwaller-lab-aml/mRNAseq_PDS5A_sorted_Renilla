@@ -1313,7 +1313,6 @@ pdf(file =  file.path(outdir_heatmap, "Heatmap_DEG_poster.pdf"), width = 10, hei
 getHeatmap(cpm_table = cpm_table, list_genes = toupper(updates_genes), 
            sampleCol = sampleCol, genes = genes_hiC, fontsize_row = 12)
 dev.off()
-
 getHeatmap(cpm_table = cpm_table, list_genes = toupper(updates_genes), 
            genes = genes_hiC, fontsize_row = 12)
 
@@ -1323,8 +1322,6 @@ pdf(file =  file.path(outdir_heatmap, "Heatmap_DEG_poster_rpkm.pdf"), width = 10
 getHeatmap(cpm_table = rpkm_table, list_genes = toupper(updates_genes), 
            sampleCol = sampleCol, genes = genes_hiC, fontsize_row = 12)
 dev.off()
-
-
 
 
 # save the heatmap for the poster

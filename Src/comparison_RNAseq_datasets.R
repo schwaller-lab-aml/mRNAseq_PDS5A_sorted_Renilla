@@ -916,3 +916,338 @@ conditionalFormatting(wb,
 
 # save in the excel file
 openxlsx::saveWorkbook(wb, file = file.path(out_scRNAseq, "comparison_DEG_scRNAseq_pathways.xlsx"), overwrite = T)
+
+
+
+# create GSEA plot for the Federica's paper ----------------------------------------
+
+###### function to a vector which contains a list genes for a GSEA analysis based on fit object (provided by EdgeR)
+###### return a vector object, with decreased rank FC values named with the EntrezId of corresponding genes
+# fit, DGELRT object, contains DEA results provided by EdgeR object (must contains entrezID names)
+#####
+getGeneListforGSEA_v1 <- function(fit){
+  
+  # check if the fit contains a entrezID column
+  if(!any(colnames(fit$genes) == "ENTREZID")) stop("No ENTREZID column in the Gene table of the fit object!")
+  
+  # select genes with entrezID
+  genes <- fit$genes[!is.na(fit$genes$ENTREZID),]
+  
+  # select the FC
+  subtable <- fit[!is.na(fit$genes$ENTREZID),]
+  rank_val = subtable$table$logFC / abs(subtable$table$logFC) * (-log10(subtable$table$PValue))
+  rank_val[is.na(rank_val)] = 0
+  id_FC <- order(rank_val, decreasing = T)
+  FC <-  rank_val[id_FC]
+  names(FC) <- subtable$genes$ENTREZID[id_FC]
+  
+  #subtable <- fit[!is.na(fit$genes$ENTREZID),]
+  #id_FC <- sort(subtable$table$logFC, index.return = T, decreasing = T)
+  #FC <-  subtable$table$logFC[id_FC$ix]
+  #names(FC) <- subtable$genes$ENTREZID[id_FC$ix]
+  
+  # removes duplicate
+  FC = FC[!duplicated(names(FC))]
+  
+  # return the vector
+  return(FC)
+}
+
+
+
+# function to perform a GSEA based on hallmark database
+###### function to perform GSEA based on fit object (provided by EdgeR), saved the result in excel files
+# fit, DGELRT object, contains DEA results provided by EdgeR object (must contains entrezID names)
+# list_dbs, vector of character values, must contain of database available in the environment (i.e c("Mm.H", "Mm.c2", etc...))
+# filename, character value, names of the excel file
+# path, character value, name of the directory which mut contain the excel file 
+#####
+GSEA_hallmark_v1 <- function(fit, list_dbs, filename, path = getwd(), name){
+  
+  # create the title
+  new_title <- paste(unlist(strsplit(name, split = "\\.")), collapse = " ")
+  
+  # check if the output directory exist
+  if(!dir.create(path)) dir.create(path, recursive = T)
+  
+  # create the gene list
+  FC <- getGeneListforGSEA_v1(fit = fit)
+  
+  # calculate the total size for all geneSets
+  list_total_genes <- NULL
+  for(name in list_dbs){
+    
+    # count the total number of genes
+    dt_total <- data.frame("pathways" = names(get(name)), 
+                           "total" = unlist(lapply(get(name), length)))
+    
+    # write the name
+    list_total_genes <- c(list_total_genes, list(dt_total))
+    
+  }
+  names(list_total_genes) = list_dbs
+  
+  # analyze in a loop
+  list_fGSEA_results <- NULL
+  for(db in list_dbs){
+    
+    # write the message
+    print(paste0(date(), "; GSEA for ", db, " in progress..."))
+    
+    # run the fGSEA
+    fGSEA_Res <- fgsea(get(db), FC)
+    print("GSEA")
+    # select the significant GSEA
+    fGSEA_Res <- as_tibble(fGSEA_Res)
+    fGSEA_Res = dplyr::arrange(fGSEA_Res, pval) %>% filter(padj <= 0.05)
+    
+    # merge with the list
+    tmp_total <- list_total_genes[[db]]
+    fGSEA_Res <- merge(x = fGSEA_Res, 
+                       y = tmp_total, 
+                       by.x = "pathway", 
+                       by.y = "pathways")
+    
+    if(nrow(fGSEA_Res) > 0){
+      
+      # save the corresponding gseaplot
+      saveFigures(fileName = paste0("GSEA_MSIG-", db, "_dotplot"), 
+                  ggplot = dotplot_GSEAMsig_v1(dt = fGSEA_Res, title = new_title), 
+                  dirPlot = path)
+      
+      # sort the table according to the adjusted pvalue
+      fGSEA_Res = fGSEA_Res[order(fGSEA_Res$padj), ]
+    }
+    
+    
+    # save in the list
+    list_fGSEA_results = c(list_fGSEA_results, list(as.data.frame(fGSEA_Res)))
+    
+    # write the message
+    print(paste0(date(), "; GSEA for ", db, " done."))
+    
+    
+  }
+  
+  # rename the element in the list to provided this name in each sheet within the excel file
+  names(list_fGSEA_results) = list_dbs
+  
+  
+  
+  # save in excel file
+  write_xlsx(list_fGSEA_results, path = file.path(path, filename))
+}
+
+# function to create the dotplot from fGSEA result based on code from enrichplot::dotplot
+# dt, dataframe object, datafrome coming from the fgsea function after addition of total column
+# return the ggplot object named dotplot containing the figure
+dotplot_GSEAMsig_v1 <- function(dt, title){
+  
+  # conveert to tibble object
+  dt <- as_tibble(dt)
+  
+  # calculate the Generatio
+  dt$GeneRatio <- dt$size / dt$total
+  
+  # reordder the data
+  if(nrow(dt) < 11){
+    dt <- arrange(dt, padj) %>% arrange(desc(GeneRatio))
+  } else {
+    dt <- arrange(dt, padj) %>% slice(1:10) %>% arrange(desc(GeneRatio))
+  }
+  
+  # reorder the pathways
+  idx <- order(dt$GeneRatio, decreasing = T)
+  dt$pathway <- factor(dt$pathway, levels = rev(unique(dt$pathway[idx])))
+  
+  # create hte figure
+  dotplot <- ggplot(dt, aes(x = GeneRatio, y = pathway, color = padj, size = size)) + 
+    geom_point() +
+    scale_color_continuous(low="red", high="blue",
+                           guide=guide_colorbar(reverse=TRUE)) +
+    ylab(NULL) +
+    scale_size(range=c(3, 8)) +
+    guides(size  = guide_legend(order = 1),
+           color = guide_colorbar(order = 2)) +
+    theme_bw() +
+    theme(plot.title = element_text(hjust = 0.8, size = 30),
+          axis.title = element_text(size=16),
+          panel.grid.minor = element_blank(),
+          panel.grid.major = element_blank()) +
+    ggtitle(title) + scale_y_discrete(labels=function(x) substr(x, 1,50))
+  
+  
+  # return the dotplot
+  return(dotplot)
+  
+}
+
+
+# function to perform a GSEA based on GO database
+###### function to perform GSEA based on fit object (provided by EdgeR), saved the result in excel files
+# fit, DGELRT object, contains DEA results provided by EdgeR object (must contains entrezID names)
+# GO_pathway, vector of character values, must contain of subontology to observe (by default BP, MF and CC)
+# filename, character value, names of the excel file
+# path, character value, name of the directory which mut contain the excel file 
+# OrgDb, OrgDB object, by default org.Mm.eg.db
+# simplify, boolean value, use the simplify function provided by clusterProfiler (TRUE by default)
+#####
+GSEA_GO_v1 <- function(fit, GO_pathway = c("BP", "MF", "CC"), filename, 
+                       path = getwd(), OrgDb = org.Mm.eg.db, simplify = T, ...){
+  
+  # check if the output directory exist
+  if(!dir.create(path)) dir.create(path, recursive = T)
+  
+  # create the gene list
+  FC <- getGeneListforGSEA_v1(fit = fit)
+  
+  # analyze in a loop
+  list_fGSEA_results <- NULL
+  for(go in GO_pathway){
+    
+    print(paste0(date(), "; GSEA for the GO-", go, " subontology in progress..."))
+    
+    # run the fGSEA
+    fGSEA_Res <- gseGO(FC, OrgDb = OrgDb, ont = go, ...)
+    
+    
+    if(!is.null(fGSEA_Res)){
+      # simplify the result
+      if(simplify) fGSEA_Res = clusterProfiler::simplify(fGSEA_Res)
+      
+      # save the result in one plot
+      if(!any(dim(fGSEA_Res) == 0)){
+        pdf(file = file.path(path, paste0("GSEA_GO-", go, "_dotplot.pdf")))
+        print(dotplot(fGSEA_Res, showCategory=10) + ggtitle(paste0("dotplot for GO-", go, " term")) + 
+                theme(title = element_text(size = 20), panel.grid.minor = element_blank(), panel.grid.major = element_blank()) + 
+                scale_y_discrete(labels=function(x) str_wrap(x, width=40)))
+        dev.off()
+        
+      }
+      
+      # select the significant GSEA
+      fGSEA_Res <- as_tibble(fGSEA_Res)
+      
+      
+    }
+    
+    # save in the list
+    list_fGSEA_results = c(list_fGSEA_results, list(as.data.frame(fGSEA_Res)))
+    
+    print(paste0(date(), "; GSEA for the GO-", go, " subontology done."))
+    
+    
+  }
+  
+  # rename the element in the list to prived this name in each sheet within the excel file
+  names(list_fGSEA_results) = GO_pathway
+  
+  
+  # save in excel file
+  write_xlsx(list_fGSEA_results, path = file.path(path, filename))
+}
+
+
+
+
+# function to perform a GSEA based on KEGG database
+###### function to perform GSEA based on fit object (provided by EdgeR), saved the result in excel files
+# fit, DGELRT object, contains DEA results provided by EdgeR object (must contains entrezID names)
+# filename, character value, names of the excel file
+# path, character value, name of the directory which mut contain the excel file 
+# OrgDb, OrgDB object, by default org.Mm.eg.db
+# organism, character value, indicate the organism (by default mmu)
+# simplify, boolean value, use the simplify function provided by clusterProfiler (TRUE by default)
+#####
+GSEA_KEGG_v1 <- function(fit, filename, path = getwd(), OrgDb = org.Mm.eg.db, organism = 'mmu', simplify = T, ...){
+  
+  # check if the output directory exist
+  if(!dir.create(path)) dir.create(path, recursive = T)
+  
+  # provide message
+  print(paste0(date(), "; GSEA for the KEGG in progress..."))
+  
+  # create the gene list
+  FC <- getGeneListforGSEA_v1(fit = fit)
+  
+  # run the fGSEA
+  fGSEA_Res <- gseKEGG(FC, organism = organism, ...)
+  
+  if(!is.null(fGSEA_Res)){
+    
+    # simplify the result
+    if(simplify) fGSEA_Res = setReadable(fGSEA_Res, OrgDb = org.Mm.eg.db, keyType = "ENTREZID")
+    
+    # save the result in one plot
+    if(!any(dim(fGSEA_Res) == 0)){
+      pdf(file = file.path(path, paste0("GSEA_KEGG_dotplot.pdf")))
+      print(dotplot(fGSEA_Res, showCategory=10) + ggtitle(paste0("dotplot for KEGG term")) + 
+              theme(title = element_text(size = 20), panel.grid.minor = element_blank(), panel.grid.major = element_blank()) + scale_y_discrete(labels=function(x) str_wrap(x, width=40)))
+      dev.off()
+      
+    }
+    
+    # select the significant GSEA
+    fGSEA_Res <- as_tibble(fGSEA_Res)
+    
+    print(paste0(date(), "; GSEA for the KEGG done."))
+    
+    # save in excel file
+    write_xlsx(fGSEA_Res, path = file.path(path, filename))
+  }
+  
+}
+
+
+# create the output directory
+dir_GSEA_paper <- create_dir(path = "Output/DEA/GSEA2/Pds5avsRenilla_Federica_paper")
+
+# set the name for the pathway analyses
+name <- "Pds5avsRenilla"
+
+# perform the GO analysis
+GSEA_GO_v1(fit = fits_sorted$Pds5avsRenilla, path = dir_GSEA_paper, filename = paste0(name, "GSEA_GO.xlsx"))
+
+# perform the KEGG analysis
+GSEA_KEGG_v1(fit = fits_sorted$Pds5avsRenilla, path = dir_GSEA_paper, filename = paste0(name, "GSEA_KEGG.xlsx"))
+
+# perform the Msig analysis
+GSEA_hallmark_v1(fit = fits_sorted$Pds5avsRenilla, path = dir_GSEA_paper, 
+                 filename =  paste0(name, "GSEA_Msig.xlsx"), list_dbs = list_dbs, name)
+
+
+
+
+
+
+# create the volcanoplots
+for(name in names(fits_sorted)){ # to update here 
+  
+  # prepare the dge_samples_name object
+  dge_samples_name = fits_Athimed_allPhase_finalAnnot[[name]]
+  
+  # prepare the output directory
+  tmp_dir <- create_dir(file.path(dir_GSEA_v1, "GSEA_v1", name))
+  
+  if(!is.null(dge_samples_name)){
+    if(nrow(dge_samples_name) > 0){
+      
+      # perform the GO analysis
+      GSEA_GO_v1(fit = dge_samples_name, path = tmp_dir, filename = paste0(name, "GSEA_GO.xlsx"))
+      
+      # perform the KEGG analysis
+      GSEA_KEGG_v1(fit = dge_samples_name, path = tmp_dir, filename = paste0(name, "GSEA_KEGG.xlsx"))
+      
+      # perform the Msig analysis
+      GSEA_hallmark_v1(fit = dge_samples_name, path = tmp_dir, 
+                       filename =  paste0(name, "GSEA_Msig.xlsx"), list_dbs = list_dbs, name)
+      
+      
+    }
+  } 
+  print(paste0(date(), ": end GSEA for ", name))
+  
+}
+
+# get the fits_sorted results
+fits_sorted
