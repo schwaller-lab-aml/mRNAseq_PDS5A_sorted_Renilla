@@ -1297,6 +1297,8 @@ dev.off()
 
 
 # new genes list for the heatmap
+# provided by Menghan 
+# see the email form the 5 november 2024, gene list in the excel file named candidates_downDEGs.xlsx
 updates_genes <- c("Snhg8", "Rps4x", "Tfap4", "Npm1", "Mrpl38","Chchd4", "Nsun2", "Acy1",
            "Set", "Ntmt1", "Pwp2", "Myc", "Flt3", "Rasa4", "Ppargc1b", "Dtd1",
            "Calr3", "Neurl2", "Epha2", "Bzw2", "Asrgl1", "Dars2", 
