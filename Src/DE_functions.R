@@ -1487,18 +1487,26 @@ getGeneListforGSEA <- function(fit){
 
 # function to perform a GSEA based on hallmark database
 ###### function to perform GSEA based on fit object (provided by EdgeR), saved the result in excel files
-# fit, DGELRT object, contains DEA results provided by EdgeR object (must contains entrezID names)
+# fit, DGELRT object, contains DEA results provided by EdgeR object (must contains entrezID names) (NULL by default) 
 # list_dbs, vector of character values, must contain of database available in the environment (i.e c("Mm.H", "Mm.c2", etc...))
 # filename, character value, names of the excel file
 # path, character value, name of the directory which mut contain the excel file 
+# FC, vector of numeric values, vector with contains ordered FC with entrezid of gene as names (NULL by default) 
 #####
-GSEA_hallmark <- function(fit, list_dbs, filename, path = getwd()){
+GSEA_hallmark <- function(fit = NULL, list_dbs, filename, path = getwd(), FC = NULL){
   
   # check if the output directory exist
   if(!dir.create(path)) dir.create(path, recursive = T)
   
   # create the gene list
-  FC <- getGeneListforGSEA(fit = fit)
+  if(is.null(fit)){
+    if(is.null(FC)){
+      stop("FC and fit are missing")
+    }
+  } else {
+    FC <- getGeneListforGSEA(fit = fit)  
+  }
+  
   
   # calculate the total size for all geneSets
   list_total_genes <- NULL
@@ -1671,21 +1679,29 @@ create_dir <- function(path){
 
 # function to perform a GSEA based on GO database
 ###### function to perform GSEA based on fit object (provided by EdgeR), saved the result in excel files
-# fit, DGELRT object, contains DEA results provided by EdgeR object (must contains entrezID names)
+# fit, DGELRT object, contains DEA results provided by EdgeR object (must contains entrezID names) (NULL by default) 
 # GO_pathway, vector of character values, must contain of subontology to observe (by default BP, MF and CC)
 # filename, character value, names of the excel file
 # path, character value, name of the directory which mut contain the excel file 
 # OrgDb, OrgDB object, by default org.Mm.eg.db
 # simplify, boolean value, use the simplify function provided by clusterProfiler (TRUE by default)
+# FC, vector of numeric values, vector with contains ordered FC with entrezid of gene as names (NULL by default) 
 #####
-GSEA_GO <- function(fit, GO_pathway = c("BP", "MF", "CC"), filename, 
-                    path = getwd(), OrgDb = org.Mm.eg.db, simplify = T, ...){
+GSEA_GO <- function(fit = NULL, GO_pathway = c("BP", "MF", "CC"), filename, 
+                    path = getwd(), OrgDb = org.Mm.eg.db, simplify = T, FC = NULL, ...){
   
   # check if the output directory exist
   if(!dir.create(path)) dir.create(path, recursive = T)
   
   # create the gene list
-  FC <- getGeneListforGSEA(fit = fit)
+  if(is.null(fit)){
+    if(is.null(FC)){
+      stop("FC and fit are missing")
+    }
+  } else {
+    FC <- getGeneListforGSEA(fit = fit)  
+  }
+  
   
   # analyze in a loop
   list_fGSEA_results <- NULL
@@ -1739,14 +1755,15 @@ GSEA_GO <- function(fit, GO_pathway = c("BP", "MF", "CC"), filename,
 
 # function to perform a GSEA based on KEGG database
 ###### function to perform GSEA based on fit object (provided by EdgeR), saved the result in excel files
-# fit, DGELRT object, contains DEA results provided by EdgeR object (must contains entrezID names)
+# fit, DGELRT object, contains DEA results provided by EdgeR object (must contains entrezID names) (NULL by default) 
 # filename, character value, names of the excel file
 # path, character value, name of the directory which mut contain the excel file 
 # OrgDb, OrgDB object, by default org.Mm.eg.db
 # organism, character value, indicate the organism (by default mmu)
 # simplify, boolean value, use the simplify function provided by clusterProfiler (TRUE by default)
+# FC, vector of numeric values, vector with contains ordered FC with entrezid of gene as names (NULL by default) 
 #####
-GSEA_KEGG <- function(fit, filename, path = getwd(), OrgDb = org.Mm.eg.db, organism = 'mmu', simplify = T, ...){
+GSEA_KEGG <- function(fit = NULL, filename, path = getwd(), OrgDb = org.Mm.eg.db, organism = 'mmu', simplify = T, FC = NULL, ...){
   
   # check if the output directory exist
   if(!dir.create(path)) dir.create(path, recursive = T)
@@ -1755,7 +1772,14 @@ GSEA_KEGG <- function(fit, filename, path = getwd(), OrgDb = org.Mm.eg.db, organ
   print(paste0(date(), "; GSEA for the KEGG in progress..."))
   
   # create the gene list
-  FC <- getGeneListforGSEA(fit = fit)
+  if(is.null(fit)){
+    if(is.null(FC)){
+      stop("FC and fit are missing")
+    }
+  } else {
+    FC <- getGeneListforGSEA(fit = fit)  
+  }
+  
   
   # run the fGSEA
   fGSEA_Res <- gseKEGG(FC, organism = organism, ...)
