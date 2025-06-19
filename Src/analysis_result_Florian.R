@@ -31,6 +31,88 @@ out_dir_flo_plot <- create_dir("Output/DEA_Florian/Plot")
 out_dir_flo_rds <- create_dir("Output/DEA_Florian/Rds")
 
 
+# comparison with the first analysis -----------------------------------------
+
+# load the fits
+fits <- readRDS(file = "Output/DEA/Rds/edgeR_fits_results_DEA_2.rds")
+
+# extract the results
+DEA_1st <- as.data.frame(topTags(fits$Pds5avsRenilla, n = nrow(fits$Pds5avsRenilla)))
+
+# select DEG
+Flo_up <- results_Florian_mRNA %>% dplyr::filter(FDR <= 0.05) %>% dplyr::filter(logFC > 0) %>% dplyr::select(ENSEMBL_id)
+Flo_up <- Flo_up$ENSEMBL_id
+
+Flo_down <- results_Florian_mRNA %>% dplyr::filter(FDR <= 0.05) %>% dplyr::filter(logFC < 0) %>% dplyr::select(ENSEMBL_id)
+Flo_down <- Flo_down$ENSEMBL_id
+
+DEA_1st_up <- DEA_1st %>% dplyr::filter(FDR <= 0.05) %>% dplyr::filter(logFC > 0) %>% dplyr::select(GENEID)
+DEA_1st_up <- DEA_1st_up$GENEID
+
+DEA_1st_down <- DEA_1st %>% dplyr::filter(FDR <= 0.05) %>% dplyr::filter(logFC < 0) %>% dplyr::select(GENEID)
+DEA_1st_down <- DEA_1st_down$GENEID
+
+
+# comparison between the DEGs
+list_DEGs <- list("Florian Up " = Flo_up,
+                  "Florian Down " = Flo_down,
+                  "1st Up" = DEA_1st_up,
+                  "1st Down" = DEA_1st_down)
+venn <- ggVennDiagram(list_DEGs, label_alpha = 0, label = "count") +
+  theme(legend.position = "none") + scale_fill_gradient(low="grey90",high = "red")
+venn
+saveFigures("all_DEG", ggplot = venn, dirPlot = out_dir_flo_plot)
+
+
+venn <- ggVennDiagram(list_DEGs[grep(pattern = "Up", names(list_DEGs))], label_alpha = 0, label = "count") +
+  theme(legend.position = "none") + scale_fill_gradient(low="grey90",high = "red")
+venn
+saveFigures("up_common_DEG", ggplot = venn, dirPlot = out_dir_flo_plot)
+
+venn <- ggVennDiagram(list_DEGs[grep(pattern = "Down", names(list_DEGs))], label_alpha = 0, label = "count") +
+  theme(legend.position = "none") + scale_fill_gradient(low="grey90",high = "red")
+venn
+saveFigures("down_common_DEG", ggplot = venn, dirPlot = out_dir_flo_plot)
+
+
+
+# select DEG
+Flo_up_FC1.5 <- results_Florian_mRNA %>% dplyr::filter(FDR <= 0.05) %>% dplyr::filter(logFC > 1.5) %>% dplyr::select(ENSEMBL_id)
+Flo_up_FC1.5 <- Flo_up_FC1.5$ENSEMBL_id
+
+Flo_down_FC1.5 <- results_Florian_mRNA %>% dplyr::filter(FDR <= 0.05) %>% dplyr::filter(logFC < -1.5) %>% dplyr::select(ENSEMBL_id)
+Flo_down_FC1.5 <- Flo_down_FC1.5$ENSEMBL_id
+
+DEA_1st_up_FC1.5 <- DEA_1st %>% dplyr::filter(FDR <= 0.05) %>% dplyr::filter(logFC > 1.5) %>% dplyr::select(GENEID)
+DEA_1st_up_FC1.5 <- DEA_1st_up_FC1.5$GENEID
+
+DEA_1st_down_FC1.5 <- DEA_1st %>% dplyr::filter(FDR <= 0.05) %>% dplyr::filter(logFC < -1.5) %>% dplyr::select(GENEID)
+DEA_1st_down_FC1.5 <- DEA_1st_down_FC1.5$GENEID
+
+
+# comparison between the DEGs
+list_DEGs_FC1.5 <- list("Florian Up " = Flo_up_FC1.5,
+                        "Florian Down " = Flo_down_FC1.5,
+                        "1st Up" = DEA_1st_up_FC1.5,
+                        "1st Down" = DEA_1st_down_FC1.5)
+
+venn <- ggVennDiagram(list_DEGs_FC1.5, label_alpha = 0, label = "count") +
+  theme(legend.position = "none") + scale_fill_gradient(low="grey90",high = "red")
+venn
+saveFigures("all_DEG_FC1.5", ggplot = venn, dirPlot = out_dir_flo_plot)
+
+
+venn <- ggVennDiagram(list_DEGs_FC1.5[grep(pattern = "Up", names(list_DEGs_FC1.5))], label_alpha = 0, label = "count") +
+  theme(legend.position = "none") + scale_fill_gradient(low="grey90",high = "red")
+venn
+saveFigures("up_common_DEG_FC1.5", ggplot = venn, dirPlot = out_dir_flo_plot)
+
+venn <- ggVennDiagram(list_DEGs_FC1.5[grep(pattern = "Down", names(list_DEGs_FC1.5))], label_alpha = 0, label = "count") +
+  theme(legend.position = "none") + scale_fill_gradient(low="grey90",high = "red")
+venn
+saveFigures("down_common_DEG_FC1.5", ggplot = venn, dirPlot = out_dir_flo_plot)
+
+
 
 # analysis for the results of DEA -----------------------------------------
 
@@ -474,83 +556,31 @@ saveRDS(fgsea_result, file = file.path(Dir_custom, "fgsea_result.rds"))
 
 
 
-# comparison with the first analysis -----------------------------------------
+### perform the ORA -------------------------------------------------
 
-# load the fits
-fits <- readRDS(file = "Output/DEA/Rds/edgeR_fits_results_DEA_2.rds")
+# create the ORA analysis function 
+getORA_Flo <- function(dge_DEG, tmp_dir, mart, universe){
+  
+    # perform the ORA
+    EnrichmentTerm_Analysis(common = dge_DEG, outputDir = tmp_dir, mart = mart)
+    
+    # perform the ORA with Universe
+    EnrichmentTerm_Analysis(common = dge_DEG, outputDir = file.path(tmp_dir, "With_Universe"), mart = mart, universe)
+  
+}
 
-# extract the results
-DEA_1st <- as.data.frame(topTags(fits$Pds5avsRenilla, n = nrow(fits$Pds5avsRenilla)))
+# perform the ORA for DEG
+getORA_Flo(dge_DEG = unique(c(Flo_up, Flo_down)), mart = mart, tmp_dir = create_dir(path = file.path(out_dir_flo_plot, "ORA/All_DEG")), universe = results_Florian_mRNA$ENSEMBL_id)
 
-# select DEG
-Flo_up <- results_Florian_mRNA %>% dplyr::filter(FDR <= 0.05) %>% dplyr::filter(logFC > 0) %>% dplyr::select(ENSEMBL_id)
-Flo_up <- Flo_up$ENSEMBL_id
+getORA_Flo(dge_DEG = Flo_up, mart = mart, tmp_dir = create_dir(path = file.path(out_dir_flo_plot, "ORA/Up_DEG")), universe = results_Florian_mRNA$ENSEMBL_id)
 
-Flo_down <- results_Florian_mRNA %>% dplyr::filter(FDR <= 0.05) %>% dplyr::filter(logFC < 0) %>% dplyr::select(ENSEMBL_id)
-Flo_down <- Flo_down$ENSEMBL_id
-
-DEA_1st_up <- DEA_1st %>% dplyr::filter(FDR <= 0.05) %>% dplyr::filter(logFC > 0) %>% dplyr::select(GENEID)
-DEA_1st_up <- DEA_1st_up$GENEID
-
-DEA_1st_down <- DEA_1st %>% dplyr::filter(FDR <= 0.05) %>% dplyr::filter(logFC < 0) %>% dplyr::select(GENEID)
-DEA_1st_down <- DEA_1st_down$GENEID
-
-
-# comparison between the DEGs
-list_DEGs <- list("Florian Up " = Flo_up,
-                  "Florian Down " = Flo_down,
-                  "1st Up" = DEA_1st_up,
-                  "1st Down" = DEA_1st_down)
-venn <- ggVennDiagram(list_DEGs, label_alpha = 0, label = "count") +
-  theme(legend.position = "none") + scale_fill_gradient(low="grey90",high = "red")
-venn
-saveFigures("all_DEG", ggplot = venn, dirPlot = out_dir_flo_plot)
+getORA_Flo(dge_DEG = Flo_down, mart = mart, tmp_dir = create_dir(path = file.path(out_dir_flo_plot, "ORA/Down_DEG")), universe = results_Florian_mRNA$ENSEMBL_id)
 
 
-venn <- ggVennDiagram(list_DEGs[grep(pattern = "Up", names(list_DEGs))], label_alpha = 0, label = "count") +
-  theme(legend.position = "none") + scale_fill_gradient(low="grey90",high = "red")
-venn
-saveFigures("up_common_DEG", ggplot = venn, dirPlot = out_dir_flo_plot)
+getORA_Flo(dge_DEG = Flo_up_FC1.5, mart = mart, tmp_dir = create_dir(path = file.path(out_dir_flo_plot, "ORA/Up_DEG_FC1.5")), universe = results_Florian_mRNA$ENSEMBL_id)
 
-venn <- ggVennDiagram(list_DEGs[grep(pattern = "Down", names(list_DEGs))], label_alpha = 0, label = "count") +
-  theme(legend.position = "none") + scale_fill_gradient(low="grey90",high = "red")
-venn
-saveFigures("down_common_DEG", ggplot = venn, dirPlot = out_dir_flo_plot)
+getORA_Flo(dge_DEG = Flo_down_FC1.5, mart = mart, tmp_dir = create_dir(path = file.path(out_dir_flo_plot, "ORA/Down_DEG1.5")), universe = results_Florian_mRNA$ENSEMBL_id)
 
 
 
-# select DEG
-Flo_up_FC1.5 <- results_Florian_mRNA %>% dplyr::filter(FDR <= 0.05) %>% dplyr::filter(logFC > 1.5) %>% dplyr::select(ENSEMBL_id)
-Flo_up_FC1.5 <- Flo_up_FC1.5$ENSEMBL_id
 
-Flo_down_FC1.5 <- results_Florian_mRNA %>% dplyr::filter(FDR <= 0.05) %>% dplyr::filter(logFC < -1.5) %>% dplyr::select(ENSEMBL_id)
-Flo_down_FC1.5 <- Flo_down_FC1.5$ENSEMBL_id
-
-DEA_1st_up_FC1.5 <- DEA_1st %>% dplyr::filter(FDR <= 0.05) %>% dplyr::filter(logFC > 1.5) %>% dplyr::select(GENEID)
-DEA_1st_up_FC1.5 <- DEA_1st_up_FC1.5$GENEID
-
-DEA_1st_down_FC1.5 <- DEA_1st %>% dplyr::filter(FDR <= 0.05) %>% dplyr::filter(logFC < -1.5) %>% dplyr::select(GENEID)
-DEA_1st_down_FC1.5 <- DEA_1st_down_FC1.5$GENEID
-
-
-# comparison between the DEGs
-list_DEGs_FC1.5 <- list("Florian Up " = Flo_up_FC1.5,
-                  "Florian Down " = Flo_down_FC1.5,
-                  "1st Up" = DEA_1st_up_FC1.5,
-                  "1st Down" = DEA_1st_down_FC1.5)
-
-venn <- ggVennDiagram(list_DEGs_FC1.5, label_alpha = 0, label = "count") +
-  theme(legend.position = "none") + scale_fill_gradient(low="grey90",high = "red")
-venn
-saveFigures("all_DEG_FC1.5", ggplot = venn, dirPlot = out_dir_flo_plot)
-
-
-venn <- ggVennDiagram(list_DEGs_FC1.5[grep(pattern = "Up", names(list_DEGs_FC1.5))], label_alpha = 0, label = "count") +
-  theme(legend.position = "none") + scale_fill_gradient(low="grey90",high = "red")
-venn
-saveFigures("up_common_DEG_FC1.5", ggplot = venn, dirPlot = out_dir_flo_plot)
-
-venn <- ggVennDiagram(list_DEGs_FC1.5[grep(pattern = "Down", names(list_DEGs_FC1.5))], label_alpha = 0, label = "count") +
-  theme(legend.position = "none") + scale_fill_gradient(low="grey90",high = "red")
-venn
-saveFigures("down_common_DEG_FC1.5", ggplot = venn, dirPlot = out_dir_flo_plot)
