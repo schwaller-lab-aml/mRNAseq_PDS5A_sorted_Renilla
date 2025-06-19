@@ -7,6 +7,10 @@
 
 ## load the libraries -----------------------------------------
 library(readxl)
+library(edgeR)
+library(ggVennDiagram)
+library(tidyverse)
+
 
 ## load the functions -----------------------------------------
 source("Src/DE_functions.R")
@@ -468,3 +472,85 @@ fgsea_result <- getGSEA_custom(custom_pathways = custom_pathways, geneList_GSEA 
 # save the fgsearesult in rds file
 saveRDS(fgsea_result, file = file.path(Dir_custom, "fgsea_result.rds"))
 
+
+
+# comparison with the first analysis -----------------------------------------
+
+# load the fits
+fits <- readRDS(file = "Output/DEA/Rds/edgeR_fits_results_DEA_2.rds")
+
+# extract the results
+DEA_1st <- as.data.frame(topTags(fits$Pds5avsRenilla, n = nrow(fits$Pds5avsRenilla)))
+
+# select DEG
+Flo_up <- results_Florian_mRNA %>% dplyr::filter(FDR <= 0.05) %>% dplyr::filter(logFC > 0) %>% dplyr::select(ENSEMBL_id)
+Flo_up <- Flo_up$ENSEMBL_id
+
+Flo_down <- results_Florian_mRNA %>% dplyr::filter(FDR <= 0.05) %>% dplyr::filter(logFC < 0) %>% dplyr::select(ENSEMBL_id)
+Flo_down <- Flo_down$ENSEMBL_id
+
+DEA_1st_up <- DEA_1st %>% dplyr::filter(FDR <= 0.05) %>% dplyr::filter(logFC > 0) %>% dplyr::select(GENEID)
+DEA_1st_up <- DEA_1st_up$GENEID
+
+DEA_1st_down <- DEA_1st %>% dplyr::filter(FDR <= 0.05) %>% dplyr::filter(logFC < 0) %>% dplyr::select(GENEID)
+DEA_1st_down <- DEA_1st_down$GENEID
+
+
+# comparison between the DEGs
+list_DEGs <- list("Florian Up " = Flo_up,
+                  "Florian Down " = Flo_down,
+                  "1st Up" = DEA_1st_up,
+                  "1st Down" = DEA_1st_down)
+venn <- ggVennDiagram(list_DEGs, label_alpha = 0, label = "count") +
+  theme(legend.position = "none") + scale_fill_gradient(low="grey90",high = "red")
+venn
+saveFigures("all_DEG", ggplot = venn, dirPlot = out_dir_flo_plot)
+
+
+venn <- ggVennDiagram(list_DEGs[grep(pattern = "Up", names(list_DEGs))], label_alpha = 0, label = "count") +
+  theme(legend.position = "none") + scale_fill_gradient(low="grey90",high = "red")
+venn
+saveFigures("up_common_DEG", ggplot = venn, dirPlot = out_dir_flo_plot)
+
+venn <- ggVennDiagram(list_DEGs[grep(pattern = "Down", names(list_DEGs))], label_alpha = 0, label = "count") +
+  theme(legend.position = "none") + scale_fill_gradient(low="grey90",high = "red")
+venn
+saveFigures("down_common_DEG", ggplot = venn, dirPlot = out_dir_flo_plot)
+
+
+
+# select DEG
+Flo_up_FC1.5 <- results_Florian_mRNA %>% dplyr::filter(FDR <= 0.05) %>% dplyr::filter(logFC > 1.5) %>% dplyr::select(ENSEMBL_id)
+Flo_up_FC1.5 <- Flo_up_FC1.5$ENSEMBL_id
+
+Flo_down_FC1.5 <- results_Florian_mRNA %>% dplyr::filter(FDR <= 0.05) %>% dplyr::filter(logFC < -1.5) %>% dplyr::select(ENSEMBL_id)
+Flo_down_FC1.5 <- Flo_down_FC1.5$ENSEMBL_id
+
+DEA_1st_up_FC1.5 <- DEA_1st %>% dplyr::filter(FDR <= 0.05) %>% dplyr::filter(logFC > 1.5) %>% dplyr::select(GENEID)
+DEA_1st_up_FC1.5 <- DEA_1st_up_FC1.5$GENEID
+
+DEA_1st_down_FC1.5 <- DEA_1st %>% dplyr::filter(FDR <= 0.05) %>% dplyr::filter(logFC < -1.5) %>% dplyr::select(GENEID)
+DEA_1st_down_FC1.5 <- DEA_1st_down_FC1.5$GENEID
+
+
+# comparison between the DEGs
+list_DEGs_FC1.5 <- list("Florian Up " = Flo_up_FC1.5,
+                  "Florian Down " = Flo_down_FC1.5,
+                  "1st Up" = DEA_1st_up_FC1.5,
+                  "1st Down" = DEA_1st_down_FC1.5)
+
+venn <- ggVennDiagram(list_DEGs_FC1.5, label_alpha = 0, label = "count") +
+  theme(legend.position = "none") + scale_fill_gradient(low="grey90",high = "red")
+venn
+saveFigures("all_DEG_FC1.5", ggplot = venn, dirPlot = out_dir_flo_plot)
+
+
+venn <- ggVennDiagram(list_DEGs_FC1.5[grep(pattern = "Up", names(list_DEGs_FC1.5))], label_alpha = 0, label = "count") +
+  theme(legend.position = "none") + scale_fill_gradient(low="grey90",high = "red")
+venn
+saveFigures("up_common_DEG_FC1.5", ggplot = venn, dirPlot = out_dir_flo_plot)
+
+venn <- ggVennDiagram(list_DEGs_FC1.5[grep(pattern = "Down", names(list_DEGs_FC1.5))], label_alpha = 0, label = "count") +
+  theme(legend.position = "none") + scale_fill_gradient(low="grey90",high = "red")
+venn
+saveFigures("down_common_DEG_FC1.5", ggplot = venn, dirPlot = out_dir_flo_plot)
