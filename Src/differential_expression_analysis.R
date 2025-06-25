@@ -18,6 +18,8 @@ library(pheatmap)
 library(RColorBrewer)
 library(ggVennDiagram)
 library(ggrepel)
+library(openxlsx)
+
 
 
 ## load the functions -----------------------------------------
@@ -1332,6 +1334,67 @@ getHeatmap(cpm_table = cpm_table, list_genes = toupper(Ctrl_genes),
            sampleCol = sampleCol, fontsize_row = 12)
 dev.off()
 
+
+
+# select the table for the excel files
+genes_Pds5a_day3 <- as.data.frame(topTags(fits$Pds5avsRenilla, n = nrow(fits$Pds5avsRenilla)))
+
+# add information from the Slany's pathways
+genes_Pds5a_day3$Slany_Hoxa9_act <- genes_Pds5a_day3$GENEID %in% Slany_Hoxa9_act$ensembl_gene_id
+genes_Pds5a_day3$Slany_Hoxa9_rep <- genes_Pds5a_day3$GENEID %in% Slany_Hoxa9_rep$ensembl_gene_id
+genes_Pds5a_day3$Slany_Meis1_ind <- genes_Pds5a_day3$GENEID %in% Slany_Meis1_ind$ensembl_gene_id
+genes_Pds5a_day3$Slany_Meis1_rep <- genes_Pds5a_day3$GENEID %in% Slany_Meis1_rep$ensembl_gene_id
+
+
+# create the list to save the table for the excel files
+selected_table <- genes_Pds5a_day3[toupper(genes_Pds5a_day3$SYMBOL) %in% toupper(updates_genes), ]
+list_sel_genes <- list("all_genes" = genes_Pds5a_day3,
+                       "sel_genes" = selected_table)
+
+# export in excel files
+## create and write workbook
+wb <- openxlsx::createWorkbook()
+
+## create style
+trueStyle <- createStyle(fontColour = "green4", bgFill = "#B3E2CD")
+
+## create the sheet for the Up-Up DEGs
+sheet = "all genes"
+addWorksheet(wb, sheet)
+
+# create style, in this case bold header
+header_st <- createStyle(textDecoration = "Bold")
+
+# write the data in the excel file
+writeData(wb, sheet = sheet, x = list_sel_genes$all_genes, headerStyle = header_st)
+
+# add format
+conditionalFormatting(wb, 
+                      sheet = sheet, 
+                      cols = 2:(ncol(list_sel_genes$all_genes)),
+                      rows = 2:(nrow(list_sel_genes$all_genes)+1),
+                      type = "contains",
+                      rule = "TRUE", 
+                      style = trueStyle)
+
+## create the sheet for the Up-Up DEGs
+sheet = "selected genes"
+addWorksheet(wb, sheet)
+
+# write the data in the excel file
+writeData(wb, sheet = sheet, x = list_sel_genes$sel_genes, headerStyle = header_st)
+
+# add format
+conditionalFormatting(wb, 
+                      sheet = sheet, 
+                      cols = 2:(ncol(list_sel_genes$sel_genes)),
+                      rows = 2:(nrow(list_sel_genes$sel_genes)+1),
+                      type = "contains",
+                      rule = "TRUE", 
+                      style = trueStyle)
+
+# save in the excel file
+openxlsx::saveWorkbook(wb, file = file.path(outdir_heatmap, "list_selected_genes_paper_fig4D_scRNAseq_pathways.xlsx"), overwrite = T)
 
 
 
