@@ -630,7 +630,7 @@ EnrichmentTerm_Analysis <- function(common, outputDir, mart, universe = NULL, si
 #   nbGenes, numeric value, indicate the number of significant genes to display (NULL by default)
 #   yaxis, numeric values, vector object, must indicate the limit for the y-axis with 2 values (minimal and maximal), NULL by default
 #####
-getVolcanoplot <-  function(dgeobject, FC = NULL, FDR= 0.05, genes = NULL,  addGenes = T, setAxis = F, nbGenes = NULL, yaxis = NULL, title = NULL){
+getVolcanoplot <-  function(dgeobject, FC = 0, FDR= 0.05, genes = NULL,  addGenes = T, setAxis = F, nbGenes = NULL, yaxis = NULL, title = NULL){
   
   #### check the parameters
   
@@ -663,8 +663,8 @@ getVolcanoplot <-  function(dgeobject, FC = NULL, FDR= 0.05, genes = NULL,  addG
   
   # add the colors
   dge_DEG$color <- "gray60"
-  dge_DEG$color[(dge_DEG$FDR <= FDR) & (dge_DEG$logFC <= 0)] <- "darkblue"
-  dge_DEG$color[(dge_DEG$FDR <= FDR) & (dge_DEG$logFC >= 0)] <- "red"
+  dge_DEG$color[(dge_DEG$FDR <= FDR) & (dge_DEG$logFC <= FC)] <- "darkblue"
+  dge_DEG$color[(dge_DEG$FDR <= FDR) & (dge_DEG$logFC >= -FC)] <- "red"
   
   
   # count the DEG
@@ -711,7 +711,7 @@ getVolcanoplot <-  function(dgeobject, FC = NULL, FDR= 0.05, genes = NULL,  addG
   
   volcano <- ggplot(dge_DEG, aes(x=logFC, y=-log10(FDR), color=color)) + 
     theme_bw() + geom_point(alpha=0.5, color=dge_DEG$color, size = 3) +
-    geom_hline(yintercept = -log10(FDR_cutoff)) + 
+    geom_hline(yintercept = -log10(FDR)) + 
     #geom_text(x = min(dge_DEG$logFC), y = val_yaxis, label= paste0("# down = ", list_count_DEG$Down), color = "darkblue", hjust = 0, size = 8, family = "sans") +
     #geom_text(x = max(dge_DEG$logFC), y = val_yaxis, label= paste0("# up = ", list_count_DEG$Up), color = "red", hjust = 1, size = 8, family = "sans") +
     annotate(geom = "text", x = min(dge_DEG$logFC), y = val_yaxis, label= paste0("# down = ", list_count_DEG$Down), color = "darkblue", hjust = 0, size = 8, family = "sans") +
@@ -750,6 +750,16 @@ getVolcanoplot <-  function(dgeobject, FC = NULL, FDR= 0.05, genes = NULL,  addG
   # add the title
   if(!is.null(title)){
     volcano <- volcano + ggtitle(title)
+  }
+  
+  # add lines according to the FC
+  if(FC != 0){
+    volcano <- volcano + geom_vline(xintercept = FC)
+    volcano <- volcano + geom_vline(xintercept = -FC)
+    
+  } else {
+    volcano <- volcano + geom_vline(xintercept = 0) 
+    
   }
   
   # return the plot

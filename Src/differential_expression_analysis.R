@@ -200,21 +200,29 @@ saveGseaPlot2_paper <- function(gseaResult_custom, geneSetID, Dir_custom){
 }
 
 
-# create a customized volcanoplots function based on getVocanoplot coming from the DE_functions.R
-getVolcanoplot_paper <-  function(dgeobject, FC = NULL, FDR_cutoff= 0.05, genes = NULL, 
-                                  addGenes = T, setAxis = F, nbGenes = NULL,
-                                  yaxis = NULL, xaxis = NULL, title = NULL){
+######   function to draw the volcanoplot for the paper
+#   dgeobject, DGELRT or dataframe object, contains the Differential expression analysis done by EdgeR
+#   FC, numeric value, indicate a threshold for the FC (NULL by default, and not implemented yet)
+#   FDR, numeric value, threshold to change the color according to the FDR (0.05 by default)
+#   genes, vector of character, genes names (SYMBOL) to display on the volcanoplot (NULL by default, see addGenes parameters)
+#   addGenes, boolean value, indicate if genes must be added (TRUE by default, add significant genes by default)
+#   setAxis, boolean value, indicate if we want to set the FC axis to be symetrical (FALSE by defaults)
+#   nbGenes, numeric value, indicate the number of significant genes to display (NULL by default)
+#   yaxis, numeric values, vector object, must indicate the limit for the y-axis with 2 values (minimal and maximal), NULL by default
+#####
+getVolcanoplot_paper <-  function(dgeobject, FC = 0, FDR= 0.05, genes = NULL,  addGenes = T, setAxis = F, nbGenes = NULL, yaxis = NULL, title = NULL){
+  
   #### check the parameters
   
   # check dgeobject
-  if(is.data.frame(dgeobject)){
-    dge_DEG <- dgeobject
-  } else if(class(dgeobject) == "DGELRT"){
+  if(class(dgeobject) == "DGELRT"){
     dge_DEG <- as.data.frame(topTags(dgeobject, n = nrow(dgeobject)))
+  } else if(is.data.frame(dgeobject)){
+    dge_DEG <- dgeobject
   } else stop("dgeobject is not a dataframe or a DGELRT object (see EdgeR package documentation for more details")
   
-  # check FDR_cutoff
-  if(!is.numeric(FDR_cutoff)) stop("FDR_cutoff must be numeric")
+  # check FDR
+  if(!is.numeric(FDR)) stop("FDR must be numeric")
   
   # check genes
   if(!is.logical(addGenes)) stop("addGenes must be boolean")
@@ -232,19 +240,12 @@ getVolcanoplot_paper <-  function(dgeobject, FC = NULL, FDR_cutoff= 0.05, genes 
     if(!is.numeric(nbGenes)) stop("nbGenes must be numeric")
   }
   
-  # check the y-axis
-  if((!is.numeric(yaxis)) & (!is.null(yaxis))){
-    stop("y-axis is not a numerical values!")
-  } else if((is.numeric(yaxis)) & (!is.null(yaxis))){
-    if(length(yaxis) != 2){
-      stop("yaxis must be a vector of length 2.")
-    }
-  }
   
   # add the colors
   dge_DEG$color <- "gray60"
-  dge_DEG$color[(dge_DEG$FDR <= FDR_cutoff) & (dge_DEG$logFC <= 0)] <- "darkblue"
-  dge_DEG$color[(dge_DEG$FDR <= FDR_cutoff) & (dge_DEG$logFC >= 0)] <- "red"
+  dge_DEG$color[(dge_DEG$FDR <= FDR) & (dge_DEG$logFC <= -FC)] <- "darkblue"
+  dge_DEG$color[(dge_DEG$FDR <= FDR) & (dge_DEG$logFC >= FC)] <- "red"
+  
   
   # count the DEG
   list_count_DEG <- list("Up" = nrow(filter(dge_DEG, color == "red")),
@@ -256,14 +257,14 @@ getVolcanoplot_paper <-  function(dgeobject, FC = NULL, FDR_cutoff= 0.05, genes 
     
     # select the genes
     if(is.null(genes)){
-      all_genes <- dge_DEG$SYMBOL[dge_DEG$FDR <= FDR_cutoff]  
+      all_genes <- dge_DEG$SYMBOL[dge_DEG$FDR <= FDR]  
     }
     
     # select genes according to the count
     if(!is.null(nbGenes)){
       
       # select the dataframe according to the FDR
-      tmp_data <- dge_DEG[dge_DEG$FDR <= FDR_cutoff,]  
+      tmp_data <- dge_DEG[dge_DEG$FDR <= FDR,]  
       
       # select the ordered genes
       tmp_genes <- tmp_data$SYMBOL[order(tmp_data$FDR)]
@@ -283,11 +284,14 @@ getVolcanoplot_paper <-  function(dgeobject, FC = NULL, FDR_cutoff= 0.05, genes 
     } else if(is.null(genes)) genes <- all_genes
   }
   
+  # get limits to axis
+  val_yaxis <- max(-log10(dge_DEG$FDR))
+  
   volcano <- ggplot(dge_DEG, aes(x=logFC, y=-log10(FDR), color=color)) + 
-    theme_bw() + geom_point(alpha=0.5, color=dge_DEG$color, size = 3) + 
-    geom_hline(yintercept = -log10(FDR_cutoff)) + 
-    # geom_text(x = xaxis[1], y = yaxis[2], label= paste0("# down = ", list_count_DEG$Down), color = "darkblue", hjust = 0, size = 8, family = "sans") +
-    # geom_text(x = xaxis[2], y = yaxis[2], label= paste0("# up = ", list_count_DEG$Up), color = "red", hjust = 1, size = 8, family = "sans") +
+    theme_bw() + geom_point(alpha=0.5, color=dge_DEG$color, size = 3) +
+    geom_hline(yintercept = -log10(FDR)) + 
+    #geom_text(x = min(dge_DEG$logFC), y = val_yaxis, label= paste0("# down = ", list_count_DEG$Down), color = "darkblue", hjust = 0, size = 8, family = "sans") +
+    #geom_text(x = max(dge_DEG$logFC), y = val_yaxis, label= paste0("# up = ", list_count_DEG$Up), color = "red", hjust = 1, size = 8, family = "sans") +
     annotate(geom = "text", x = min(dge_DEG$logFC), y = val_yaxis, label= paste0("# down = ", list_count_DEG$Down), color = "darkblue", hjust = 0, size = 8, family = "sans") +
     annotate(geom = "text", x = max(dge_DEG$logFC), y = val_yaxis, label= paste0("# up = ", list_count_DEG$Up), color = "red", hjust = 1, size = 8, family = "sans") +
     theme(plot.title = element_text(hjust = 0.5, size = 30),
@@ -296,17 +300,13 @@ getVolcanoplot_paper <-  function(dgeobject, FC = NULL, FDR_cutoff= 0.05, genes 
           panel.grid.minor = element_blank(),
           panel.grid.major = element_blank(),
           panel.border = element_rect(colour = "black", linewidth = 1)) +
-    xlab("log2 (FC)") + ylab("-log10 (FDR)") +
-    geom_vline(xintercept = 0) 
+    xlab("log2 (FC)") + ylab("-log10 (FDR)")
   
   # add genes  
-  # select significant genes
-  genes <- intersect(dge_DEG$SYMBOL[dge_DEG$FDR <= FDR_cutoff], genes)
   if(addGenes){
     volcano <- volcano +
       geom_text_repel(data=subset(dge_DEG[dge_DEG$SYMBOL %in% genes,]), 
-                      color="black", aes(label=SYMBOL), size =8)#, min.segment.length = Inf
-    
+                       color="black", aes(label=SYMBOL), size =8)#, min.segment.length = Inf
   } 
   
   
@@ -316,9 +316,6 @@ getVolcanoplot_paper <-  function(dgeobject, FC = NULL, FDR_cutoff= 0.05, genes 
     # get the max values
     max_x <- ceiling(max(na.omit(abs(dge_DEG$logFC))))
     volcano <- volcano + xlim(-max_x, max_x)
-  }
-  if(!is.null(xaxis)){
-    volcano <- volcano + xlim(xaxis)
   }
   #volcano <- volcano + ggtitle(title)
   
@@ -331,6 +328,17 @@ getVolcanoplot_paper <-  function(dgeobject, FC = NULL, FDR_cutoff= 0.05, genes 
   if(!is.null(title)){
     volcano <- volcano + ggtitle(title)
   }
+  
+  # add lines according to the FC
+  if(FC != 0){
+    volcano <- volcano + geom_vline(xintercept = FC)
+    volcano <- volcano + geom_vline(xintercept = -FC)
+    
+  } else {
+    volcano <- volcano + geom_vline(xintercept = 0) 
+
+  }
+  
   
   # return the plot
   return(volcano)
@@ -1147,6 +1155,36 @@ volc <- volc + theme_classic() + theme(plot.title = element_text(hjust = 0.5, si
                                        axis.title = element_text(size = 22),
                                        axis.text = element_text(size = 20))
 saveFigures(fileName = "volcanoplot_final_paper_Pds5avsRenilla_v2", ggplot = volc, dirPlot = "Output/DEA/Plot/")
+
+
+volc <- getVolcanoplot_paper(fits$Pds5avsRenilla, genes = c("Hoxa9", "Meis1", "Pds5a", "Pbx3", "KMT2A-MLLT3", "Pds5b"), title = "PDS5A vs Renilla", FC = 0.5)
+volc <- volc + theme_classic() + theme(plot.title = element_text(hjust = 0.5, size = 30),
+                                       axis.title = element_text(size = 22),
+                                       axis.text = element_text(size = 20))
+saveFigures(fileName = "volcanoplot_final_paper_Pds5avsRenilla_v2_FDR0.05_FC0.5", ggplot = volc, dirPlot = "Output/DEA/Plot/")
+
+volc <- getVolcanoplot_paper(fits$Pds5avsRenilla, genes = c("Hoxa9", "Meis1", "Pds5a", "Pbx3", "KMT2A-MLLT3", "Pds5b"), title = "PDS5A vs Renilla", FC = 0.5)
+volc <- volc + theme_classic() + theme(plot.title = element_text(hjust = 0.5, size = 30),
+                                       axis.title = element_text(size = 22),
+                                       axis.text = element_text(size = 20))
+saveFigures(fileName = "volcanoplot_final_paper_Pds5avsRenilla_v2_FDR0.05_FC0.5", ggplot = volc, dirPlot = "Output/DEA/Plot/")
+
+
+
+volc <- getVolcanoplot_paper(fits$Pds5avsRenilla, genes = c("Hoxa9", "Meis1", "Pds5a", "Pbx3", "KMT2A-MLLT3", "Pds5b"), title = "PDS5A vs Renilla", FC = 0.5, FDR = 0.01)
+volc <- volc + theme_classic() + theme(plot.title = element_text(hjust = 0.5, size = 30),
+                                       axis.title = element_text(size = 22),
+                                       axis.text = element_text(size = 20))
+saveFigures(fileName = "volcanoplot_final_paper_Pds5avsRenilla_v2_FDR0.01_FC0.5", ggplot = volc, dirPlot = "Output/DEA/Plot/")
+
+
+volc <- getVolcanoplot_paper(fits$Pds5avsRenilla, genes = c("Hoxa9", "Meis1", "Pds5a", "Pbx3", "KMT2A-MLLT3", "Pds5b"), title = "PDS5A vs Renilla", FDR = 0.01)
+volc <- volc + theme_classic() + theme(plot.title = element_text(hjust = 0.5, size = 30),
+                                       axis.title = element_text(size = 22),
+                                       axis.text = element_text(size = 20))
+saveFigures(fileName = "volcanoplot_final_paper_Pds5avsRenilla_v2_FDR0.01", ggplot = volc, dirPlot = "Output/DEA/Plot/")
+
+
 
 
 ## create the volcanoplot for the unsorted RNAseq dataset -------------------------------------------------
