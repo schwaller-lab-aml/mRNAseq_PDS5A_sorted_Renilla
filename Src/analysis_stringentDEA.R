@@ -26,6 +26,11 @@ my.up.hoxa9=c("Egr2","Eya3","Csf1","Tsmbx4","Plaur","Cyp11a1 ","Lsr","Sgk1","Lnp
 my.dw.hoxa9=c("Flt3","Rasa4","Bcat1","Epha2","Dars2","Tmem107","Srd5a1","Myc","Mif","Mthfd1l","Abhd14a","Heg1","Ruvbl2","Nr1d2","Nr1d1","Ccl9","Myb","Rnf220")
 
 
+# initialize the mart object
+mart <- biomaRt::useMart(biomart = "ENSEMBL_MART_ENSEMBL",
+                         dataset = "mmusculus_gene_ensembl")
+
+
 ## load the functions -----------------------------------------
 source("Src/DE_functions.R")
 
@@ -72,8 +77,49 @@ saveFigures(fileName = "volcanoplot_final_paper_Pds5avsRenilla_v2_FDR0.01", ggpl
 
 # extract the DEGs -----------------------------------------
 
+# extract the DEGs
+table_DEG <- as.data.frame(topTags(fits$Pds5avsRenilla, n = nrow(fits$Pds5avsRenilla)))
+
+# update the list
+list_table_DEGs <- list("FDR <= 5%" = table_DEG[table_DEG$FDR <= 0.05, ],
+                        "FDR <= 5%, logFC > 0.5" = table_DEG[(table_DEG$FDR <= 0.05) & (abs(table_DEG$logFC) > 0.5), ],
+                        "FDR <= 1%" = table_DEG[table_DEG$FDR <= 0.01, ], 
+                        "FDR <= 1%, logFC > 0.5" = table_DEG[(table_DEG$FDR <= 0.01) & (abs(table_DEG$logFC) > 0.5), ])
 
 
 # check the selection of Federica and Zika -----------------------------------------
 
+# create the dataframe to save the DEGs
+dt_list_Fede_Zika <- data.frame("Genes" = c(my.up.meis1, my.dw.meis1, my.up.hoxa9, my.dw.hoxa9),
+                                "pathways" = c(rep("Up_Meis1", length(my.up.meis1)), rep("Down_Meis1", length(my.dw.meis1)), rep("Up_Hoxa9", length(my.up.hoxa9)), rep("Dwon_Hoxa9", length(my.dw.hoxa9))))
+
+# indicates if they are DEGs
+dt_list_Fede_Zika$FDR_0.05 =  dt_list_Fede_Zika$Genes %in% list_table_DEGs$`FDR <= 5%`$SYMBOL
+dt_list_Fede_Zika$FDR_0.05_FC_0.5 =  dt_list_Fede_Zika$Genes %in% list_table_DEGs$`FDR <= 5%, logFC > 0.5`$SYMBOL
+dt_list_Fede_Zika$FDR_0.01 =  dt_list_Fede_Zika$Genes %in% list_table_DEGs$`FDR <= 1%`$SYMBOL
+dt_list_Fede_Zika$FDR_0.01_FC_0.5 =  dt_list_Fede_Zika$Genes %in% list_table_DEGs$`FDR <= 1%, logFC > 0.5`$SYMBOL
+
+
+# perform the pathway analysis with ORA -----------------------------------------
+
+# create the output directory to save the pathways results
+out_dir_ORA_stringent <- create_dir(path = "Output/DEA/ORA/Pds5avsRenilla/Stringent")
+
+# do the enrichment pathways
+EnrichmentTerm_Analysis(common = list_table_DEGs$`FDR <= 5%`$GENEID, 
+                        outputDir = create_dir(path = file.path(out_dir_ORA_stringent, "FDR_0.05")), 
+                        mart = mart)
+
+EnrichmentTerm_Analysis(common = list_table_DEGs$`FDR <= 5%, logFC > 0.5`$GENEID, 
+                        outputDir = create_dir(path = file.path(out_dir_ORA_stringent, "FDR_0.05_FC_0.5")), 
+                        mart = mart)
+
+
+EnrichmentTerm_Analysis(common = list_table_DEGs$`FDR <= 1%`$GENEID, 
+                        outputDir = create_dir(path = file.path(out_dir_ORA_stringent, "FDR_0.01")), 
+                        mart = mart)
+
+EnrichmentTerm_Analysis(common = list_table_DEGs$`FDR <= 1%, logFC > 0.5`$GENEID, 
+                        outputDir = create_dir(path = file.path(out_dir_ORA_stringent, "FDR_0.01_FC_0.5")), 
+                        mart = mart)
 
