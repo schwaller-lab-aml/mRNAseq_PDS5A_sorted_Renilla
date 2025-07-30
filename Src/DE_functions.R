@@ -585,6 +585,12 @@ EnrichmentTerm_Analysis <- function(common, outputDir, mart, universe = NULL, si
       png(file.path(dir_plot, paste0("Msig_", db, "_dotplot.png")), width = 800, height = 800)
       print(dotplot(list_db[[db]], showCategory=20)  + ggtitle(title) + theme(title = element_text(size = 20, face = "bold")))
       dev.off()
+      ggsave(filename = file.path(dir_plot, paste0("Msig_", db, "_dotplot.svg")), plot = dotplot(list_db[[db]], showCategory=20)  + 
+               ggtitle(title) + theme(title = element_text(size = 20, face = "bold")), 
+             device = "svg",)
+      ggsave(filename = file.path(dir_plot, paste0("Msig_", db, "_dotplot.pdf")), plot = dotplot(list_db[[db]], showCategory=20)  + 
+               ggtitle(title) + theme(title = element_text(size = 20, face = "bold")), 
+             device = "pdf")
       
       # save the excel file
       write.xlsx(as.data.frame(list_db[[db]]), file = file.path(dir_plot, "MsigDatabase_term_analysis.xlsx"), col.names = T, row.names = F, append = T, sheetName = paste0("Msigdatabase", db))
