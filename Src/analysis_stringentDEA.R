@@ -30,6 +30,26 @@ my.dw.hoxa9=c("Flt3","Rasa4","Bcat1","Epha2","Dars2","Tmem107","Srd5a1","Myc","M
 mart <- biomaRt::useMart(biomart = "ENSEMBL_MART_ENSEMBL",
                          dataset = "mmusculus_gene_ensembl")
 
+# get the Slany lists
+# load the RNAseq results
+hoxa9_activated <- read_excel(path = "External_Data/Slany_paper/Hoxa9/ba025866-suppl4.xlsx", 
+                              sheet = "Hoxa9_activated")
+hoxa9_activated_ensID <- unique(ortho$mmusculus_homolog_ensembl_gene[toupper(ortho$mmusculus_homolog_associated_gene_name) %in% toupper(hoxa9_activated$gene_short_name)])
+hoxa9_repressed <- read_excel(path = "External_Data/Slany_paper/Hoxa9/ba025866-suppl4.xlsx", 
+                              sheet = "Hoxa9_repressed")
+hoxa9_repressed_ensID <- unique(ortho$mmusculus_homolog_ensembl_gene[toupper(ortho$mmusculus_homolog_associated_gene_name) %in% toupper(hoxa9_repressed$gene_short_name)])
+
+
+
+# load the RNAseq results for Meis1 from Slany's paper
+Meis1_induced <- read_excel(path = "External_Data/Slany_paper/Meis1/Slany-Meis-HoxA9-Haematologica-2022-10643-Supplementary Files-79455-1-10-20221027.xlsx", 
+                            sheet = "Meis_induced")
+Meis1_induced_ensID <- unique(ortho$mmusculus_homolog_ensembl_gene[toupper(ortho$mmusculus_homolog_associated_gene_name) %in% toupper(unique(Meis1_induced$...5))])
+Meis1_repressed <- read_excel(path = "External_Data/Slany_paper/Meis1/Slany-Meis-HoxA9-Haematologica-2022-10643-Supplementary Files-79455-1-10-20221027.xlsx", 
+                              sheet = "Meis_repressed")
+Meis1_repressed_ensID <- unique(ortho$mmusculus_homolog_ensembl_gene[toupper(ortho$mmusculus_homolog_associated_gene_name) %in% toupper(unique(Meis1_repressed$...5))])
+
+
 
 ## load the functions -----------------------------------------
 source("Src/DE_functions.R")
@@ -99,6 +119,15 @@ dt_list_Fede_Zika$FDR_0.05_FC_0.5 =  dt_list_Fede_Zika$Genes %in% list_table_DEG
 dt_list_Fede_Zika$FDR_0.01 =  dt_list_Fede_Zika$Genes %in% list_table_DEGs$`FDR <= 1%`$SYMBOL
 dt_list_Fede_Zika$FDR_0.01_FC_0.5 =  dt_list_Fede_Zika$Genes %in% list_table_DEGs$`FDR <= 1%, logFC > 0.5`$SYMBOL
 
+# add Slany information
+dt_list_Fede_Zika$Slany_Meis1_induced = toupper(dt_list_Fede_Zika$Genes) %in% toupper(unique(Meis1_induced$...5))
+dt_list_Fede_Zika$Slany_Meis1_repressed = toupper(dt_list_Fede_Zika$Genes) %in% toupper(unique(Meis1_repressed$...5))
+dt_list_Fede_Zika$Slany_Hoxa9_activated = toupper(dt_list_Fede_Zika$Genes) %in% toupper(unique(hoxa9_activated$gene_short_name))
+dt_list_Fede_Zika$Slany_Hoxa9_repressed = toupper(dt_list_Fede_Zika$Genes) %in% toupper(unique(hoxa9_repressed$gene_short_name))
+
+# add merge Hoxa9 and Meis1 information
+dt_list_Fede_Zika$Slany_Meis1_DEG = dt_list_Fede_Zika$Slany_Meis1_induced | dt_list_Fede_Zika$Slany_Meis1_repressed
+dt_list_Fede_Zika$Slany_Hoxa9_DEG = dt_list_Fede_Zika$Slany_Hoxa9_activated | dt_list_Fede_Zika$Slany_Hoxa9_repressed
 
 # perform the pathway analysis with ORA -----------------------------------------
 
