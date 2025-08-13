@@ -252,74 +252,39 @@ dt_Slany_pathway <- data.frame("term" = c(rep("Meis1_induced", length(Meis1_indu
                                             rep("Hoxa9_activated", length(hoxa9_activated_ensID)), rep("Hoxa9_repressed", length(hoxa9_repressed_ensID))),
                                "gene" = c(Meis1_induced_ensID, Meis1_repressed_ensID, hoxa9_activated_ensID,  hoxa9_repressed_ensID))
 
+# initialize list to save the ORA results
+list_ORA_Slany <- NULL
+vect_name <- NULL
 
-## for FDR < 5% -----------------------------------------
-
-# get the ensembl identifier for the DEG
-DEG_5_up <- table_DEG %>% dplyr::filter(FDR <= 0.05) %>% dplyr::filter(logFC > 0) %>% dplyr::select(GENEID)
-DEG_5_up = DEG_5_up$GENEID
-
-# do the enrichment pathway analysis for Meis1 
-x <- enricher(gene = DEG_5_up, TERM2GENE = dt_Slany_pathway, universe = table_DEG$GENEID, maxGSSize = 1500)
-
-# get the ensembl identifier for the DEG
-DEG_5_down <- table_DEG %>% dplyr::filter(FDR <= 0.05) %>% dplyr::filter(logFC < 0) %>% dplyr::select(GENEID)
-DEG_5_down = DEG_5_down$GENEID
-
-# do the enrichment pathway analysis for Meis1 
-x <- enricher(gene = DEG_5_down, TERM2GENE = dt_Slany_pathway, universe = table_DEG$GENEID)
-
-
-
-# get the ensembl identifier for the DEG
-DEG_5_up <- table_DEG %>% dplyr::filter(FDR <= 0.05) %>% dplyr::filter(logFC > 0.5) %>% dplyr::select(GENEID)
-DEG_5_up = DEG_5_up$GENEID
-
-# do the enrichment pathway analysis for Meis1 
-x <- enricher(gene = DEG_5_up, TERM2GENE = dt_Slany_pathway, universe = table_DEG$GENEID)
-
-# get the ensembl identifier for the DEG
-DEG_5_down <- table_DEG %>% dplyr::filter(FDR <= 0.05) %>% dplyr::filter(logFC < -0.5) %>% dplyr::select(GENEID)
-DEG_5_down = DEG_5_down$GENEID
-
-# do the enrichment pathway analysis for Meis1 
-x <- enricher(gene = DEG_5_down, TERM2GENE = dt_Slany_pathway, universe = table_DEG$GENEID)
-
-
-
+# create a loop for the FDR
+for(FDR_cutoff in c(0.05, 0.01)){
+  
+  # select the DEG according to the FDR
+  DEG_table_tmp <- table_DEG %>% dplyr::filter(FDR <= FDR_cutoff)
+  
+  for(FC_cutoff in c(0, 0.5)){
+    
+    # extract the table based on FC for up
+    DEG_up <- DEG_table_tmp %>% dplyr::filter(logFC > FC_cutoff) %>% dplyr::select(GENEID)
+    
+    # save the result in the list
+    list_ORA_Slany <- c(list_ORA_Slany, list(enricher(gene = DEG_up$GENEID, TERM2GENE = dt_Slany_pathway, universe = table_DEG$GENEID)))
+    
+    # extract the table based on FC for down
+    DEG_down <- DEG_table_tmp %>% dplyr::filter(logFC <  -FC_cutoff) %>% dplyr::select(GENEID)
+   
+    # save the result in the list
+    list_ORA_Slany <- c(list_ORA_Slany, list(enricher(gene = DEG_down$GENEID, TERM2GENE = dt_Slany_pathway, universe = table_DEG$GENEID)))
+    
+    # update the list name
+    vect_name = c(vect_name, paste0(paste0("FDR:", FDR_cutoff, ", logFC:", FC_cutoff, ", "), c("Up", "Down")))
+    
+  } # end loop FC
+  
+  
+} # end loop for FDR
+# update the list name
+names(list_ORA_Slany) = vect_name
 
 
-## for FDR < 1% -----------------------------------------
-
-# get the ensembl identifier for the DEG
-DEG_1_up <- table_DEG %>% dplyr::filter(FDR <= 0.01) %>% dplyr::filter(logFC > 0) %>% dplyr::select(GENEID)
-DEG_1_up = DEG_1_up$GENEID
-
-# do the enrichment pathway analysis for Meis1 
-x <- enricher(gene = DEG_1_up, TERM2GENE = dt_Slany_pathway, universe = table_DEG$GENEID)
-
-
-# get the ensembl identifier for the DEG
-DEG_1_down <- table_DEG %>% dplyr::filter(FDR <= 0.01) %>% dplyr::filter(logFC < 0) %>% dplyr::select(GENEID)
-DEG_1_down = DEG_1_down$GENEID
-
-# do the enrichment pathway analysis for Meis1 
-x <- enricher(gene = DEG_1_down, TERM2GENE = dt_Slany_pathway, universe = table_DEG$GENEID)
-
-
-
-# get the ensembl identifier for the DEG
-DEG_1_up <- table_DEG %>% dplyr::filter(FDR <= 0.01) %>% dplyr::filter(logFC > 0.5) %>% dplyr::select(GENEID)
-DEG_1_up = DEG_1_up$GENEID
-
-# do the enrichment pathway analysis for Meis1 
-x <- enricher(gene = DEG_1_up, TERM2GENE = dt_Slany_pathway, universe = table_DEG$GENEID)
-
-
-# get the ensembl identifier for the DEG
-DEG_1_down <- table_DEG %>% dplyr::filter(FDR <= 0.01) %>% dplyr::filter(logFC < -0.5) %>% dplyr::select(GENEID)
-DEG_1_down = DEG_1_down$GENEID
-
-# do the enrichment pathway analysis for Meis1 
-x <- enricher(gene = DEG_1_down, TERM2GENE = dt_Slany_pathway, universe = table_DEG$GENEID)
 
