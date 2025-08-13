@@ -13,6 +13,7 @@ library(edgeR)
 library(tidyverse)
 library(clusterProfiler)
 library(readxl)
+library(openxlsx)
 
 
 ## load the object -----------------------------------------
@@ -20,7 +21,7 @@ library(readxl)
 # load the fits
 fits <- readRDS(file = "Output/DEA/Rds/edgeR_fits_results_DEA_2.rds")
 
-# get the list of DEG 
+# get the list of DEG, based on Cut&Run data, Menghan's email of the 29th on July 2025
 my.up.meis1=c("Dpep2","Ccl3","Rgs18","Hcar2","Neat1","Cd200r1","Fgd4","Morrbid","Hbp1","Abtb1")
 my.dw.meis1=c("Myc","Mtfp1","Ruvbl2","Ifrd2","Tfap4","Impdh2","Mir5121","Eef1g","Nsun2","Pgk1","Npm1","Hspd1","Rpl3")
 
@@ -51,6 +52,9 @@ Meis1_repressed <- read_excel(path = "External_Data/Slany_paper/Meis1/Slany-Meis
                               sheet = "Meis_repressed")
 Meis1_repressed_ensID <- unique(ortho$mmusculus_homolog_ensembl_gene[toupper(ortho$mmusculus_homolog_associated_gene_name) %in% toupper(unique(Meis1_repressed$...5))])
 
+
+# create the output directory for the result
+out_data <- create_dir(path = "Output/DEA/Pds5avsRenilla/Stringent_Analysis")
 
 
 ## load the functions -----------------------------------------
@@ -113,7 +117,7 @@ list_table_DEGs <- list("FDR <= 5%" = table_DEG[table_DEG$FDR <= 0.05, ],
 
 # create the dataframe to save the DEGs
 dt_list_Fede_Zika <- data.frame("Genes" = c(my.up.meis1, my.dw.meis1, my.up.hoxa9, my.dw.hoxa9),
-                                "pathways" = c(rep("Up_Meis1", length(my.up.meis1)), rep("Down_Meis1", length(my.dw.meis1)), rep("Up_Hoxa9", length(my.up.hoxa9)), rep("Dwon_Hoxa9", length(my.dw.hoxa9))))
+                                "Cut&Run data" = c(rep("Up_Meis1", length(my.up.meis1)), rep("Down_Meis1", length(my.dw.meis1)), rep("Up_Hoxa9", length(my.up.hoxa9)), rep("Down_Hoxa9", length(my.dw.hoxa9))))
 
 # indicates if they are DEGs
 dt_list_Fede_Zika$FDR_0.05 =  dt_list_Fede_Zika$Genes %in% list_table_DEGs$`FDR <= 5%`$SYMBOL
@@ -130,6 +134,38 @@ dt_list_Fede_Zika$Slany_Hoxa9_repressed = toupper(dt_list_Fede_Zika$Genes) %in% 
 # add merge Hoxa9 and Meis1 information
 dt_list_Fede_Zika$Slany_Meis1_DEG = dt_list_Fede_Zika$Slany_Meis1_induced | dt_list_Fede_Zika$Slany_Meis1_repressed
 dt_list_Fede_Zika$Slany_Hoxa9_DEG = dt_list_Fede_Zika$Slany_Hoxa9_activated | dt_list_Fede_Zika$Slany_Hoxa9_repressed
+
+# export the table in excel file
+## create and write workbook
+wb <- openxlsx::createWorkbook()
+
+## create style
+trueStyle <- createStyle(fontColour = "green4", bgFill = "#B3E2CD")
+
+## create the sheet for the Up-Up DEGs
+sheet = "all genes"
+addWorksheet(wb, sheet)
+
+# create style, in this case bold header
+header_st <- createStyle(textDecoration = "Bold")
+
+# write the data in the excel file
+writeData(wb, sheet = sheet, x = dt_list_Fede_Zika, headerStyle = header_st)
+
+# add format
+conditionalFormatting(wb, 
+                      sheet = sheet, 
+                      cols = 2:(ncol(dt_list_Fede_Zika)),
+                      rows = 2:(nrow(dt_list_Fede_Zika)+1),
+                      type = "contains",
+                      rule = "TRUE", 
+                      style = trueStyle)
+
+# save in the excel file
+openxlsx::saveWorkbook(wb, file = file.path(out_data, "dt_list_Fede_Zika_SlanyComparison.xlsx"), overwrite = T)
+
+
+
 
 # perform the pathway analysis with ORA -----------------------------------------
 
@@ -224,7 +260,7 @@ DEG_5_up <- table_DEG %>% dplyr::filter(FDR <= 0.05) %>% dplyr::filter(logFC > 0
 DEG_5_up = DEG_5_up$GENEID
 
 # do the enrichment pathway analysis for Meis1 
-x <- enricher(gene = DEG_5_up, TERM2GENE = dt_Slany_pathway, universe = table_DEG$GENEID)
+x <- enricher(gene = DEG_5_up, TERM2GENE = dt_Slany_pathway, universe = table_DEG$GENEID, maxGSSize = 1500)
 
 # get the ensembl identifier for the DEG
 DEG_5_down <- table_DEG %>% dplyr::filter(FDR <= 0.05) %>% dplyr::filter(logFC < 0) %>% dplyr::select(GENEID)
