@@ -287,4 +287,50 @@ for(FDR_cutoff in c(0.05, 0.01)){
 names(list_ORA_Slany) = vect_name
 
 
+# initialize the dataframe for the barplot
+dt_barplot_ORA_Slany = NULL
+
+# create the dataframe for the barplots
+for(name in vect_name){
+  
+  # get the result
+  res <- list_ORA_Slany[[name]]
+  
+  # extract the significant pathway
+  table_path <- res@result[res@result$p.adjust <= 0.05, ]
+  
+  # save the result in the dataframe
+  dt_barplot_ORA_Slany = rbind(dt_barplot_ORA_Slany, data.frame("comparison" = name, 
+                                                                "pathways" = table_path$Description, 
+                                                                "p.adjust" = table_path$p.adjust))
+  
+}
+
+# calculate the Q-score
+dt_barplot_ORA_Slany$Q_score = -log10(dt_barplot_ORA_Slany$p.adjust)
+
+# create the barplot for the Meis1 repressed
+barplot <- ggplot(data = dt_barplot_ORA_Slany[grep("repressed", dt_barplot_ORA_Slany$pathways),], aes(y = comparison, x = Q_score, fill = p.adjust)) +
+  geom_bar(stat = "identity") + theme_bw() + scale_fill_gradient(low = "red", high = "blue") +
+  ggtitle(gsub(pattern = "_", replacement = " ",  unique(dt_barplot_ORA_Slany[grep("repressed", dt_barplot_ORA_Slany$pathways), "pathways"]))) +
+  theme(axis.title = element_text(colour = "black", size = 16),
+        axis.text = element_text(colour = "black", size = 12),
+        plot.title = element_text(size = 20, face = "bold")) + 
+  xlab("Q-score") + ylab("DEG selection")
+
+# save the plot
+saveFigures(fileName = "barplot_MEIS1_repressed_DEG", ggplot = barplot, dirPlot = "Output/DEA/ORA/Pds5avsRenilla/Stringent/")
+
+
+# create the barplot for the Meis1 induced
+barplot <- ggplot(data = dt_barplot_ORA_Slany[grep("induced", dt_barplot_ORA_Slany$pathways),], aes(y = comparison, x = Q_score, fill = p.adjust)) +
+  geom_bar(stat = "identity") + theme_bw() + scale_fill_gradient(low = "red", high = "blue") +
+  ggtitle(gsub(pattern = "_", replacement = " ",  unique(dt_barplot_ORA_Slany[grep("induced", dt_barplot_ORA_Slany$pathways), "pathways"]))) +
+  theme(axis.title = element_text(colour = "black", size = 16),
+        axis.text = element_text(colour = "black", size = 12),
+        plot.title = element_text(size = 20, face = "bold")) + 
+  xlab("Q-score") + ylab("DEG selection")
+
+# save the plot
+saveFigures(fileName = "barplot_MEIS1_induced_DEG", ggplot = barplot, dirPlot = "Output/DEA/ORA/Pds5avsRenilla/Stringent/")
 
