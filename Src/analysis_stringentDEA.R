@@ -14,6 +14,8 @@ library(tidyverse)
 library(clusterProfiler)
 library(readxl)
 library(openxlsx)
+library(ggVennDiagram)
+
 
 
 ## load the object -----------------------------------------
@@ -333,4 +335,60 @@ barplot <- ggplot(data = dt_barplot_ORA_Slany[grep("induced", dt_barplot_ORA_Sla
 
 # save the plot
 saveFigures(fileName = "barplot_MEIS1_induced_DEG", ggplot = barplot, dirPlot = "Output/DEA/ORA/Pds5avsRenilla/Stringent/")
+
+
+
+# do comparisons between Slany's gene set and DEGs -----------------------------------------
+
+# keep only genes from Slany's list if they have been tested during the analysis
+
+# extract gene expressed during the analysis
+Meis1_induced_ensID_common <- intersect(table_DEG$GENEID, mouse_genes$ensembl_gene_id[toupper(mouse_genes$external_gene_name) %in% unique(toupper(Meis1_induced$...5))])
+Meis1_repressed_ensID_common <- intersect(table_DEG$GENEID, mouse_genes$ensembl_gene_id[toupper(mouse_genes$external_gene_name) %in% unique(toupper(Meis1_repressed$...5))])
+hoxa9_activated_ensID_common <- intersect(table_DEG$GENEID, mouse_genes$ensembl_gene_id[toupper(mouse_genes$external_gene_name) %in% unique(toupper(hoxa9_activated$gene_short_name))])
+hoxa9_repressed_ensID_common <- intersect(table_DEG$GENEID, mouse_genes$ensembl_gene_id[toupper(mouse_genes$external_gene_name) %in% unique(toupper(hoxa9_repressed$gene_short_name))])
+
+
+## control with FDR <= 5% -----------------------------------------
+
+
+for(FDR in c(0.05, 0.01)){
+  
+  for(FC in c(0, 0.5)){
+    
+    # do the Venn diagram for down DEGs and Hoxa9 pathways
+    list_DEGs <- list("Down RN2" = table_DEG$GENEID[table_DEG$FDR < FDR & table_DEG$logFC < -FC],
+                      "Hoxa9_rep" = hoxa9_repressed_ensID_common,
+                      "Hoxa9_act" = hoxa9_activated_ensID_common)
+    venn <- ggVennDiagram(list_DEGs, label_alpha = 0, label = "count") +
+      theme(legend.position = "none") + scale_fill_gradient(low="grey90",high = "red")
+    saveFigures(paste0("comparisons_DEGs_RN2_Hoxa9_Down_FDR", FDR, "_FC", FC), ggplot = venn, dirPlot = "Output/DEA/ORA/Pds5avsRenilla/Stringent/")
+    
+    # do the Venn diagram for up DEGs and Hoxa9 pathways
+    list_DEGs <- list("Up RN2" = table_DEG$GENEID[table_DEG$FDR < FDR & table_DEG$logFC > FC],
+                      "Hoxa9_rep" = hoxa9_repressed_ensID_common,
+                      "Hoxa9_act" = hoxa9_activated_ensID_common)
+    venn <- ggVennDiagram(list_DEGs, label_alpha = 0, label = "count") +
+      theme(legend.position = "none") + scale_fill_gradient(low="grey90",high = "red")
+    saveFigures(paste0("comparisons_DEGs_RN2_Hoxa9_Up_FDR", FDR, "_FC", FC), ggplot = venn, dirPlot = "Output/DEA/ORA/Pds5avsRenilla/Stringent/")
+    
+    # do the Venn diagram for down DEGs and Meis1 pathways
+    list_DEGs <- list("Down RN2" = table_DEG$GENEID[table_DEG$FDR < FDR & table_DEG$logFC < -FC],
+                      "Meis1_ind" = Meis1_induced_ensID_common,
+                      "Meis1_rep" = Meis1_repressed_ensID_common)
+    venn <- ggVennDiagram(list_DEGs, label_alpha = 0, label = "count") +
+      theme(legend.position = "none") + scale_fill_gradient(low="grey90",high = "red")
+    saveFigures(paste0("comparisons_DEGs_RN2_Meis1_Down_FDR", FDR, "_FC", FC), ggplot = venn, dirPlot = "Output/DEA/ORA/Pds5avsRenilla/Stringent/")
+    
+    # do the Venn diagram for up DEGs and Meis1 pathways
+    list_DEGs <- list("Down RN2" = table_DEG$GENEID[table_DEG$FDR < FDR & table_DEG$logFC > FC],
+                      "Meis1_ind" = Meis1_induced_ensID_common,
+                      "Meis1_rep" = Meis1_repressed_ensID_common)
+    venn <- ggVennDiagram(list_DEGs, label_alpha = 0, label = "count") +
+      theme(legend.position = "none") + scale_fill_gradient(low="grey90",high = "red")
+    saveFigures(paste0("comparisons_DEGs_RN2_Meis1_Up_FDR", FDR, "_FC", FC), ggplot = venn, dirPlot = "Output/DEA/ORA/Pds5avsRenilla/Stringent/")
+    
+  } # end loop FC
+  
+} # end loop FDR
 
