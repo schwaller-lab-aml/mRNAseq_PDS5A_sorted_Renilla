@@ -436,6 +436,7 @@ dev.off()
 
 # perform the PCA
 savePCA(dge2, plotDir = out_dir_plot)
+savePCA(dge2, plotDir = out_dir_plot, theme_bw = T, extensionName = "_paper")
 
 # perform the PCA based on density cutoff
 savePCA(dge2[rowSums(log2cpm > 1) >= 2,], plotDir = out_dir_plot, extensionName = "_log2cpm")
