@@ -1,0 +1,90 @@
+library(ggrepel);library(ggplot2)
+
+# hoxa9 down
+my.res=read.table(paste0(my.path,"/data/130525_CutRun/peak_summits/RNAseq_DEGs-Down_Hoxa9-top60.txt"),sep = "\t")
+my.dw.hoxa9=c("Flt3","Rasa4","Bcat1","Epha2","Dars2","Tmem107","Srd5a1","Myc","Mif","Mthfd1l","Abhd14a","Heg1","Ruvbl2","Nr1d2","Nr1d1","Ccl9","Myb","Rnf220")
+my.show=c("Flt3","Rasa4","Bcat1","Myc")
+# order it based on logFC
+tmp.res=my.res[order(my.res$DEG2.logFC),]
+tmp.res$rank=1:nrow(tmp.res)
+tmp.res$text=rownames(tmp.res)
+tmp.res$picked=ifelse(rownames(tmp.res) %in% my.show,"yes","no")
+tmp.res$picked=ifelse(rownames(tmp.res) %in% my.dw.hoxa9,"yes","no")
+tmp.res$color <- ifelse(tmp.res$picked == "yes", "red3", "black")
+table(tmp.res$picked)
+p1=ggplot(as.data.frame(tmp.res),aes(x=rank,y=abs(DEG2.logFC),label = text, color = color))+
+  geom_point(size=1) + scale_color_identity() +
+  theme_classic() + ylab("logFC") +
+  geom_text_repel(data=tmp.res[tmp.res$picked=="yes" & tmp.res$rank <= 20,], # & tmp.res$rank <=20
+                  max.overlaps = 50,
+                  segment.color = 'grey50')+
+  ggtitle("top 60 down-DEGs (Hoxa9 target)")
+print(p1)
+
+# hoxa9 up
+my.res=read.table(paste0(my.path,"/data/130525_CutRun/peak_summits/RNAseq_DEGs-Up_Hoxa9-top60.txt"),sep = "\t")
+my.up.hoxa9=c("Egr2","Eya3","Csf1","Plaur","Cyp11a1","Lsr","Sgk1","Alox5","Dach1","Stfa1","Cd200r1","Itgam","Plekho2","Spi1","Nfam1","Syne1","Csf1r","Ccpg1","Pi16","Cd63","Lrrk2","Fnbp1l","Itgb2")
+my.show=c("Csf1","Sgk1")
+# order it based on logFC
+tmp.res=my.res[order(-my.res$DEG2.logFC),]
+tmp.res$rank=1:nrow(tmp.res)
+tmp.res$text=rownames(tmp.res)
+tmp.res$picked=ifelse(rownames(tmp.res) %in% my.show,"yes","no")
+tmp.res$picked=ifelse(rownames(tmp.res) %in% my.up.hoxa9,"yes","no")
+tmp.res$color <- ifelse(tmp.res$picked == "yes", "red3", "black")
+table(tmp.res$picked)
+p2=ggplot(as.data.frame(tmp.res),aes(x=rank,y=abs(DEG2.logFC),label = text, color = color))+
+  geom_point(size=1) + scale_color_identity() +
+  theme_classic() + ylab("logFC") +
+  geom_text_repel(data=tmp.res[tmp.res$picked=="yes" & tmp.res$rank <= 20,], # & tmp.res$rank <=20
+                  max.overlaps = 50,
+                  segment.color = 'grey50')+
+  ggtitle("top 60 up-DEGs (Hoxa9 target)")
+print(p2)
+
+# meis1 down
+my.res=read.table(paste0(my.path,"/data/130525_CutRun/peak_summits/RNAseq_DEGs-Down_Meis1-top60.txt"),sep = "\t")
+my.dw.meis1=c("Myc","Mtfp1","Ruvbl2","Ifrd2","Tfap4","Impdh2","Mir5121","Eef1g","Nsun2","Pgk1","Npm1","Hspd1","Rpl3")
+my.show=c("Myc","Tfap4","Npm1")
+# order it based on logFC
+tmp.res=my.res[order(my.res$DEG2.logFC),]
+tmp.res$rank=1:nrow(tmp.res)
+tmp.res$text=rownames(tmp.res)
+tmp.res$picked=ifelse(rownames(tmp.res) %in% my.show,"yes","no")
+tmp.res$picked=ifelse(rownames(tmp.res) %in% my.dw.meis1,"yes","no")
+tmp.res$color <- ifelse(tmp.res$picked == "yes", "red3", "black")
+table(tmp.res$picked)
+p3=ggplot(as.data.frame(tmp.res),aes(x=rank,y=abs(DEG2.logFC),label = text, color = color))+
+  geom_point(size=1) + scale_color_identity() +
+  theme_classic() + ylab("logFC") +
+  geom_text_repel(data=tmp.res[tmp.res$picked=="yes" & tmp.res$rank <= 20,], # & tmp.res$rank <=20
+                  max.overlaps = 50,
+                  segment.color = 'grey50')+
+  ggtitle("top 60 down-DEGs (Meis1 target)")
+print(p3)
+
+# meis1 up
+my.res=read.table(paste0(my.path,"/data/130525_CutRun/peak_summits/RNAseq_DEGs-Up_Meis1-top60.txt"),sep = "\t")
+my.up.meis1=c("Dpep2","Ccl3","Rgs18","Hcar2","Neat1","Cd200r1","Fgd4","Morrbid","Hbp1","Abtb1")
+my.show=c("Morrbid","Hbp1")
+# order it based on logFC
+tmp.res=my.res[order(-my.res$DEG2.logFC),]
+tmp.res$rank=1:nrow(tmp.res)
+tmp.res$text=rownames(tmp.res)
+tmp.res$picked=ifelse(rownames(tmp.res) %in% my.show,"yes","no")
+tmp.res$picked=ifelse(rownames(tmp.res) %in% my.up.meis1,"yes","no")
+tmp.res$color <- ifelse(tmp.res$picked == "yes", "red3", "black")
+table(tmp.res$picked)
+p4=ggplot(as.data.frame(tmp.res),aes(x=rank,y=abs(DEG2.logFC),label = text, color = color))+
+  geom_point(size=1) + scale_color_identity() +
+  theme_classic() + ylab("logFC") +
+  geom_text_repel(data=tmp.res[tmp.res$picked=="yes" & tmp.res$rank <= 20,], # & tmp.res$rank <=20
+                  max.overlaps = 50,
+                  segment.color = 'grey50')+
+  ggtitle("top 60 up-DEGs (Meis1 target)")
+print(p4)
+
+pdf(paste0(my.path,"/data/130525_CutRun/peak_summits/waterfallPlot_top60DEGs.pdf"),width = 8,height = 5)
+print(p1+p2)
+print(p3+p4)
+dev.off()
