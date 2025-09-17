@@ -1251,7 +1251,7 @@ getHeatmap <- function(cpm_table, list_genes, sampleCol = NA, fontsize_row = 6, 
   subtable <- cpm_table[list_genes, ]
   
   # change the gene names (use symbol names)
-  tmp_genes <- mouse_genes %>% dplyr::filter(ensembl_gene_id %in% rownames(subtable)) %>% select(ensembl_gene_id,external_gene_name) %>% distinct
+  tmp_genes <- mouse_genes %>% dplyr::filter(ensembl_gene_id %in% rownames(subtable)) %>% dplyr::select(ensembl_gene_id,external_gene_name) %>% distinct
   rownames(tmp_genes) = tmp_genes$ensembl_gene_id
   tmp_genes <- tmp_genes[rownames(subtable), ] 
   rownames(subtable) = tmp_genes$external_gene_name
@@ -1372,6 +1372,33 @@ pdf(file = file.path(outdir_heatmap, "Heatmap_DEG_poster_ctrl_genes.pdf"), width
 getHeatmap(cpm_table = cpm_table, list_genes = toupper(Ctrl_genes), 
            sampleCol = sampleCol, fontsize_row = 12)
 dev.off()
+
+
+
+# selection of top 40 down genes in Slany's lists (MMEIS1 and HOXA9)
+common_Meis1_Hoxa9_Slany <- intersect(c(Meis1_induced_ensID, Meis1_repressed_ensID),
+                                      c(hoxa9_activated_ensID, hoxa9_repressed_ensID))
+
+# get the ranked list of down genes based on FDR
+DEG_fits_sorted <- as.data.frame(topTags(fits_sorted$Pds5avsRenilla, n = nrow(fits_sorted$Pds5avsRenilla), p.value = 0.05, sort.by ="PValue"))
+
+# select only down DEG
+DEG_fits_sorted_down <- DEG_fits_sorted %>% dplyr::filter(logFC < 0)
+
+# select down gene list with Slany lists
+DEG_fits_sorted_down_Slany <- DEG_fits_sorted_down[DEG_fits_sorted_down$GENEID %in% common_Meis1_Hoxa9_Slany,]
+
+# select gene list with Slany list
+DEG_fits_sorted_Slany <- DEG_fits_sorted[DEG_fits_sorted$GENEID %in% common_Meis1_Hoxa9_Slany,]
+
+
+# save the heatmap for the paper
+pdf(file =  file.path(outdir_heatmap, "Heatmap_DEG_paper.pdf"), width = 10, height = 10)
+getHeatmap(cpm_table = cpm_table, list_genes = toupper(DEG_fits_sorted_down_Slany$SYMBOL[1:40]), 
+           sampleCol = sampleCol, genes = genes_hiC, fontsize_row = 12)
+dev.off()
+getHeatmap(cpm_table = cpm_table, list_genes = toupper(updates_genes), 
+           genes = genes_hiC, fontsize_row = 12)
 
 
 
