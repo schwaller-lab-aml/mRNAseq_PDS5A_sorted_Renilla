@@ -80,11 +80,11 @@ volc <- volc + theme_classic() + theme(plot.title = element_text(hjust = 0.5, si
                                        axis.text = element_text(size = 20))
 saveFigures(fileName = "volcanoplot_final_paper_Pds5avsRenilla_v2_FDR0.05_FC0.5", ggplot = volc, dirPlot = "Output/DEA/Plot/")
 
-volc <- getVolcanoplot_paper(fits$Pds5avsRenilla, genes = c("Hoxa9", "Meis1", "Pds5a", "Pbx3", "KMT2A-MLLT3", "Pds5b"), title = "PDS5A vs Renilla", FC = 0.5)
+volc <- getVolcanoplot_paper(fits$Pds5avsRenilla, genes = c("Hoxa9", "Meis1", "Pds5a", "Pbx3", "KMT2A-MLLT3", "Pds5b"), title = "PDS5A vs Renilla", FC = 1)
 volc <- volc + theme_classic() + theme(plot.title = element_text(hjust = 0.5, size = 30),
                                        axis.title = element_text(size = 22),
                                        axis.text = element_text(size = 20))
-saveFigures(fileName = "volcanoplot_final_paper_Pds5avsRenilla_v2_FDR0.05_FC0.5", ggplot = volc, dirPlot = "Output/DEA/Plot/")
+saveFigures(fileName = "volcanoplot_final_paper_Pds5avsRenilla_v2_FDR0.05_FC1", ggplot = volc, dirPlot = "Output/DEA/Plot/")
 
 
 
@@ -111,6 +111,7 @@ table_DEG <- as.data.frame(topTags(fits$Pds5avsRenilla, n = nrow(fits$Pds5avsRen
 # update the list
 list_table_DEGs <- list("FDR <= 5%" = table_DEG[table_DEG$FDR <= 0.05, ],
                         "FDR <= 5%, logFC > 0.5" = table_DEG[(table_DEG$FDR <= 0.05) & (abs(table_DEG$logFC) > 0.5), ],
+                        "FDR <= 5%, logFC > 1" = table_DEG[(table_DEG$FDR <= 0.05) & (abs(table_DEG$logFC) > 1), ],
                         "FDR <= 1%" = table_DEG[table_DEG$FDR <= 0.01, ], 
                         "FDR <= 1%, logFC > 0.5" = table_DEG[(table_DEG$FDR <= 0.01) & (abs(table_DEG$logFC) > 0.5), ])
 
@@ -124,6 +125,7 @@ dt_list_Fede_Zika <- data.frame("Genes" = c(my.up.meis1, my.dw.meis1, my.up.hoxa
 # indicates if they are DEGs
 dt_list_Fede_Zika$FDR_0.05 =  dt_list_Fede_Zika$Genes %in% list_table_DEGs$`FDR <= 5%`$SYMBOL
 dt_list_Fede_Zika$FDR_0.05_FC_0.5 =  dt_list_Fede_Zika$Genes %in% list_table_DEGs$`FDR <= 5%, logFC > 0.5`$SYMBOL
+dt_list_Fede_Zika$FDR_0.05_FC_1 =  dt_list_Fede_Zika$Genes %in% list_table_DEGs$`FDR <= 5%, logFC > 1`$SYMBOL
 dt_list_Fede_Zika$FDR_0.01 =  dt_list_Fede_Zika$Genes %in% list_table_DEGs$`FDR <= 1%`$SYMBOL
 dt_list_Fede_Zika$FDR_0.01_FC_0.5 =  dt_list_Fede_Zika$Genes %in% list_table_DEGs$`FDR <= 1%, logFC > 0.5`$SYMBOL
 
@@ -183,6 +185,10 @@ EnrichmentTerm_Analysis(common = list_table_DEGs$`FDR <= 5%, logFC > 0.5`$GENEID
                         outputDir = create_dir(path = file.path(out_dir_ORA_stringent, "FDR_0.05_FC_0.5")), 
                         mart = mart)
 
+EnrichmentTerm_Analysis(common = list_table_DEGs$`FDR <= 5%, logFC > 1`$GENEID, 
+                        outputDir = create_dir(path = file.path(out_dir_ORA_stringent, "FDR_0.05_FC_1")), 
+                        mart = mart)
+
 
 EnrichmentTerm_Analysis(common = list_table_DEGs$`FDR <= 1%`$GENEID, 
                         outputDir = create_dir(path = file.path(out_dir_ORA_stringent, "FDR_0.01")), 
@@ -204,6 +210,10 @@ EnrichmentTerm_Analysis(common = table_DEG[(table_DEG$FDR <= 0.05) & (table_DEG$
 
 EnrichmentTerm_Analysis(common = table_DEG[(table_DEG$FDR <= 0.05) & (table_DEG$logFC > 0.5), "GENEID"], 
                         outputDir = create_dir(path = file.path(out_dir_ORA_stringent, "FDR_0.05_FC_0.5/Up")), 
+                        mart = mart)
+
+EnrichmentTerm_Analysis(common = table_DEG[(table_DEG$FDR <= 0.05) & (table_DEG$logFC > 1), "GENEID"], 
+                        outputDir = create_dir(path = file.path(out_dir_ORA_stringent, "FDR_0.05_FC_1/Up")), 
                         mart = mart)
 
 
@@ -278,6 +288,10 @@ EnrichmentTerm_Analysis(common = table_DEG[(table_DEG$FDR <= 0.05) & (table_DEG$
 
 EnrichmentTerm_Analysis(common = table_DEG[(table_DEG$FDR <= 0.05) & (table_DEG$logFC < -0.5), "GENEID"], 
                         outputDir = create_dir(path = file.path(out_dir_ORA_stringent, "FDR_0.05_FC_0.5/Down")), 
+                        mart = mart)
+
+EnrichmentTerm_Analysis(common = table_DEG[(table_DEG$FDR <= 0.05) & (table_DEG$logFC < -1), "GENEID"], 
+                        outputDir = create_dir(path = file.path(out_dir_ORA_stringent, "FDR_0.05_FC_1/Down")), 
                         mart = mart)
 
 
