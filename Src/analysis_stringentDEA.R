@@ -15,6 +15,7 @@ library(clusterProfiler)
 library(readxl)
 library(openxlsx)
 library(ggVennDiagram)
+library(writexl)
 
 
 
@@ -511,3 +512,30 @@ for(FDR in c(0.05, 0.01)){
   
 } # end loop FDR
 
+
+# create the dataframe for the supplemental table -----------------------------------------
+
+# get the DEGs
+table_DEG_FC0.5_FDR0.05 <- table_DEG %>% filter(FDR <= 0.05) %>% filter(abs(logFC) > 0.5)
+
+# add the orientation of dysregulation
+table_DEG_FC0.5_FDR0.05$dysregulation[table_DEG_FC0.5_FDR0.05$logFC < 0] <- "Down" 
+table_DEG_FC0.5_FDR0.05$dysregulation[table_DEG_FC0.5_FDR0.05$logFC > 0] <- "Up" 
+
+# add if the DEG belongs to the Meis1 induced
+table_DEG_FC0.5_FDR0.05$Meis1_induced = toupper(table_DEG_FC0.5_FDR0.05$SYMBOL) %in% toupper(Meis1_induced$...5)
+
+# add if the DEG belongs to the Meis1 repressed
+table_DEG_FC0.5_FDR0.05$Meis1_repressed = toupper(table_DEG_FC0.5_FDR0.05$SYMBOL) %in% toupper(Meis1_repressed$...5)
+
+# add if the DEG belongs to the Hoxa9 activated
+table_DEG_FC0.5_FDR0.05$Hoxa9_activated = toupper(table_DEG_FC0.5_FDR0.05$SYMBOL) %in% toupper(hoxa9_activated$gene_short_name)
+
+# add if the DEG belongs to the Hoxa9 repressed
+table_DEG_FC0.5_FDR0.05$Hoxa9_repressed = toupper(table_DEG_FC0.5_FDR0.05$SYMBOL) %in% toupper(hoxa9_repressed$gene_short_name)
+
+# select the DEGs common with Meis1 or Hoxa9
+table_DEG_FC0.5_FDR0.05_sel <- table_DEG_FC0.5_FDR0.05[table_DEG_FC0.5_FDR0.05$Meis1_induced | table_DEG_FC0.5_FDR0.05$Meis1_repressed | table_DEG_FC0.5_FDR0.05$Hoxa9_activated | table_DEG_FC0.5_FDR0.05$Hoxa9_repressed, ]
+
+# save the table in the excel file
+write_xlsx(table_DEG_FC0.5_FDR0.05_sel, path = file.path(out_data, "table_DEG_Slany.xlsx"))
