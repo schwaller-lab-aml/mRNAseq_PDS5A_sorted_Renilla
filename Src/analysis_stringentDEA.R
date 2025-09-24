@@ -315,7 +315,16 @@ ORA_down_BP_FDR5 <- enrichGO(table_DEG[(table_DEG$FDR <= 0.05) & (table_DEG$logF
                              OrgDb = org.Mm.eg.db, ont = "BP", readable = T)
 
 # create the palette
-down_pal <- colorRampPalette(colors = c("azure", "dodgerblue4"))(n=100)
+down_pal <- colorRampPalette(colors = c("paleturquoise3", "dodgerblue4"))(n=100)
+
+# select the pathways
+pathways_sel <- c("GO:0007059", "GO:0000280", "GO:1901987", "GO:0098813",
+                  "GO:0010948", "GO:0006520", "GO:0006260", "GO:0000819",
+                  "GO:0000075", "GO:0022613")
+
+# select the pathways
+ORA_down_BP_FC0.5_FDR5_sel <- ORA_down_BP_FC0.5_FDR5
+ORA_down_BP_FC0.5_FDR5_sel@result = ORA_down_BP_FC0.5_FDR5@result[ORA_down_BP_FC0.5_FDR5@result$ID %in% pathways_sel,]
 
 # create the barplot
 barplot_paper <- barplot(ORA_down_BP_FC0.5_FDR5, showCategory = 10) + theme_classic() +
@@ -328,6 +337,20 @@ barplot_paper <- barplot(ORA_down_BP_FC0.5_FDR5, showCategory = 10) + theme_clas
         legend.text = element_text(size = 14),
         legend.title = element_text(size = 16))
 saveFigures(fileName = "barplot_down_top_pathways", ggplot = barplot_paper, 
+            dirPlot = file.path(out_dir_ORA_stringent, "FDR_0.05_FC_0.5/Down"), A4 = T)
+
+
+# create the barplot
+barplot_paper <- barplot(ORA_down_BP_FC0.5_FDR5_sel, showCategory = 10) + theme_classic() +
+  aes(y = reorder(Description, Count)) + 
+  scale_fill_gradientn(colors = rev(down_pal)) +
+  ylab("Pathways") + xlab("# genes") + ggtitle("top enrichment pathway\nDown DEG (FDR < 0.05 & logFC < -0.5)") +
+  theme(plot.title = element_text(hjust = 0.2, size = 22),
+        axis.title = element_text(size =  18),
+        axis.text = element_text(size = 16, colour = "black"),
+        legend.text = element_text(size = 14),
+        legend.title = element_text(size = 16))
+saveFigures(fileName = "barplot_down_top_pathways_paper", ggplot = barplot_paper, 
             dirPlot = file.path(out_dir_ORA_stringent, "FDR_0.05_FC_0.5/Down"), A4 = T)
 
 
