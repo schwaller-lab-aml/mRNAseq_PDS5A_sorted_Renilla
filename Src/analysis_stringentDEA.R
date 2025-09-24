@@ -252,6 +252,11 @@ barplot_paper <- barplot(ORA_up_BP_FC0.5_FDR5, showCategory = 10) + theme_classi
 saveFigures(fileName = "barplot_up_top_pathways", ggplot = barplot_paper, 
             dirPlot = file.path(out_dir_ORA_stringent, "FDR_0.05_FC_0.5/Up"), A4 = T)
 
+
+# write the table in the excel file
+write_xlsx(as.data.frame(ORA_up_BP_FC0.5_FDR5), path = file.path(out_dir_ORA_stringent, "FDR_0.05_FC_0.5/Up/ORA_up_BP_FC0.5_FDR5.xlsx"))
+
+
 # create the barplot
 barplot_paper <- barplot(ORA_up_BP_FDR1, showCategory = 10) + theme_classic() +
   aes(y = reorder(Description, Count)) + 
@@ -339,6 +344,9 @@ barplot_paper <- barplot(ORA_down_BP_FC0.5_FDR5, showCategory = 10) + theme_clas
 saveFigures(fileName = "barplot_down_top_pathways", ggplot = barplot_paper, 
             dirPlot = file.path(out_dir_ORA_stringent, "FDR_0.05_FC_0.5/Down"), A4 = T)
 
+
+# write the table in the excel file
+write_xlsx(as.data.frame(ORA_down_BP_FC0.5_FDR5), path = file.path(out_dir_ORA_stringent, "FDR_0.05_FC_0.5/Down/ORA_down_BP_FC0.5_FDR5.xlsx"))
 
 # create the barplot
 barplot_paper <- barplot(ORA_down_BP_FC0.5_FDR5_sel, showCategory = 10) + theme_classic() +
