@@ -569,4 +569,6 @@ table_DEG_FC0.5_FDR0.05$Hoxa9_repressed = toupper(table_DEG_FC0.5_FDR0.05$SYMBOL
 table_DEG_FC0.5_FDR0.05_sel <- table_DEG_FC0.5_FDR0.05[table_DEG_FC0.5_FDR0.05$Meis1_induced | table_DEG_FC0.5_FDR0.05$Meis1_repressed | table_DEG_FC0.5_FDR0.05$Hoxa9_activated | table_DEG_FC0.5_FDR0.05$Hoxa9_repressed, ]
 
 # save the table in the excel file
+write_xlsx(list("all DEG" = table_DEG_FC0.5_FDR0.05, "sel DEG" = table_DEG_FC0.5_FDR0.05_sel), path = file.path(out_data, "table_DEG_Slany.xlsx"))
+
 write_xlsx(table_DEG_FC0.5_FDR0.05_sel, path = file.path(out_data, "table_DEG_Slany.xlsx"))

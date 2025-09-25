@@ -288,7 +288,7 @@ getVolcanoplot_paper <-  function(dgeobject, FC = 0, FDR= 0.05, genes = NULL,  a
   val_yaxis <- max(-log10(dge_DEG$FDR))
   
   volcano <- ggplot(dge_DEG, aes(x=logFC, y=-log10(FDR), color=color)) + 
-    theme_bw() + geom_point(alpha=0.5, color=dge_DEG$color, size = 3) +
+    theme_bw() + geom_point(alpha=0.3, color=dge_DEG$color, size = 3) +
     geom_hline(yintercept = -log10(FDR)) + 
     #geom_text(x = min(dge_DEG$logFC), y = val_yaxis, label= paste0("# down = ", list_count_DEG$Down), color = "darkblue", hjust = 0, size = 8, family = "sans") +
     #geom_text(x = max(dge_DEG$logFC), y = val_yaxis, label= paste0("# up = ", list_count_DEG$Up), color = "red", hjust = 1, size = 8, family = "sans") +
@@ -306,7 +306,7 @@ getVolcanoplot_paper <-  function(dgeobject, FC = 0, FDR= 0.05, genes = NULL,  a
   if(addGenes){
     volcano <- volcano +
       geom_text_repel(data=subset(dge_DEG[dge_DEG$SYMBOL %in% genes,]), 
-                       color="black", aes(label=SYMBOL), size =8)#, min.segment.length = Inf
+                       color="black", aes(label=SYMBOL), size =89) #, min.segment.length = Inf)
   } 
   
   
