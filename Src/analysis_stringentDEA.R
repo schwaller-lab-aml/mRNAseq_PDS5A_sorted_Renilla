@@ -16,6 +16,8 @@ library(readxl)
 library(openxlsx)
 library(ggVennDiagram)
 library(writexl)
+library("msigdbr")
+
 
 
 
@@ -319,17 +321,56 @@ ORA_down_BP_FDR1 <- enrichGO(table_DEG[(table_DEG$FDR <= 0.01) & (table_DEG$logF
 ORA_down_BP_FDR5 <- enrichGO(table_DEG[(table_DEG$FDR <= 0.05) & (table_DEG$logFC < 0), "ENTREZID"], 
                              OrgDb = org.Mm.eg.db, ont = "BP", readable = T)
 
+
+# select the list gene for the database
+OrgDb = org.Mm.eg.db
+species = "Mus musculus"
+organism  = "mmu"
+
+m_t2g <- msigdbr(species = "Mus musculus", category = "H") %>% dplyr::select(gs_name, entrez_gene)
+
+ORA_down_hallmark_FC0.5_FDR5 <- enricher(na.omit(table_DEG[(table_DEG$FDR <= 0.05) & (table_DEG$logFC < -0.5), "ENTREZID"]),
+                                         TERM2GENE = m_t2g)
+
+# selection of hallmark pathways
+#hallmark_path <- c("HALLMARK_G2M_CHECKPOINT", "HALLMARK_MTORC1_SIGNALING", "HALLMARK_MYC_TARGETS_V1", "HALLMARK_MYC_TARGETS_V2",  )
+ORA_down_hallmark_FC0.5_FDR5_sel@result = ORA_down_hallmark_FC0.5_FDR5@result[ORA_down_hallmark_FC0.5_FDR5@result$ID %in% pathways_sel,]
+
+
+
+
 # create the palette
 down_pal <- colorRampPalette(colors = c("paleturquoise3", "dodgerblue4"))(n=100)
+
+
+barplot_paper_hallmark <- barplot(ORA_down_hallmark_FC0.5_FDR5, showCategory = 10) + theme_classic() +
+  aes(y = reorder(Description, Count)) + 
+  scale_fill_gradientn(colors = rev(down_pal)) +
+  ylab("Pathways") + xlab("# genes") + ggtitle("Hallmark pathway\nDown DEG (FDR < 0.05 & logFC < -0.5)") +
+  theme(plot.title = element_text(hjust = 0.2, size = 22),
+        axis.title = element_text(size =  18),
+        axis.text = element_text(size = 16, colour = "black"),
+        legend.text = element_text(size = 14),
+        legend.title = element_text(size = 16))
+saveFigures(fileName = "barplot_down_hallmark_pathways_paper", ggplot = barplot_paper_hallmark, 
+            dirPlot = file.path(out_dir_ORA_stringent, "FDR_0.05_FC_0.5/Down"), A4 = T)
+
 
 # select the pathways
 pathways_sel <- c("GO:0007059", "GO:0000280", "GO:1901987", "GO:0098813",
                   "GO:0010948", "GO:0006520", "GO:0006260", "GO:0000819",
                   "GO:0000075", "GO:0022613")
 
+
+pathways_2nde_sel <- c("GO:0044772", "GO:0044839", "GO:0022613", "GO:0044843", 
+                       "GO:0010948", "GO:0045787")
+
 # select the pathways
 ORA_down_BP_FC0.5_FDR5_sel <- ORA_down_BP_FC0.5_FDR5
 ORA_down_BP_FC0.5_FDR5_sel@result = ORA_down_BP_FC0.5_FDR5@result[ORA_down_BP_FC0.5_FDR5@result$ID %in% pathways_sel,]
+
+ORA_down_BP_FC0.5_FDR5_2sel <- ORA_down_BP_FC0.5_FDR5
+ORA_down_BP_FC0.5_FDR5_2sel@result = ORA_down_BP_FC0.5_FDR5@result[ORA_down_BP_FC0.5_FDR5@result$ID %in% pathways_2nde_sel,]
 
 # create the barplot
 barplot_paper <- barplot(ORA_down_BP_FC0.5_FDR5, showCategory = 10) + theme_classic() +
@@ -361,6 +402,23 @@ barplot_paper <- barplot(ORA_down_BP_FC0.5_FDR5_sel, showCategory = 10) + theme_
 saveFigures(fileName = "barplot_down_top_pathways_paper", ggplot = barplot_paper, 
             dirPlot = file.path(out_dir_ORA_stringent, "FDR_0.05_FC_0.5/Down"), A4 = T)
 
+# create the barplot
+barplot_paper <- barplot(ORA_down_BP_FC0.5_FDR5_2sel, showCategory = 10) + theme_classic() +
+  aes(y = reorder(Description, Count)) + 
+  scale_fill_gradientn(colors = rev(down_pal)) +
+  ylab("Pathways") + xlab("# genes") + ggtitle("GO-BP pathway\nDown DEG (FDR < 0.05 & logFC < -0.5)") +
+  theme(plot.title = element_text(hjust = 0.2, size = 22),
+        axis.title = element_text(size =  18),
+        axis.text = element_text(size = 16, colour = "black"),
+        legend.text = element_text(size = 14),
+        legend.title = element_text(size = 16))
+saveFigures(fileName = "barplot_down_GO-BP_pathways_paper_v2", ggplot = barplot_paper, 
+            dirPlot = file.path(out_dir_ORA_stringent, "FDR_0.05_FC_0.5/Down"), A4 = T)
+
+
+
+
+
 
 # create the barplot
 barplot_paper <- barplot(ORA_down_BP_FDR1, showCategory = 10) + theme_classic() +
@@ -387,6 +445,15 @@ barplot_paper <- barplot(ORA_down_BP_FDR5, showCategory = 10) + theme_classic() 
         legend.title = element_text(size = 16))
 saveFigures(fileName = "barplot_down_top_pathways", ggplot = barplot_paper, 
             dirPlot = file.path(out_dir_ORA_stringent, "FDR_0.05/Down"), A4 = T)
+
+
+
+
+
+
+
+
+
 
 
 # perform the ORA based on custom Meis1 and Hoxa9  Slany's lists -----------------------------------------
