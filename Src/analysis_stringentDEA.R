@@ -332,9 +332,17 @@ m_t2g <- msigdbr(species = "Mus musculus", category = "H") %>% dplyr::select(gs_
 ORA_down_hallmark_FC0.5_FDR5 <- enricher(na.omit(table_DEG[(table_DEG$FDR <= 0.05) & (table_DEG$logFC < -0.5), "ENTREZID"]),
                                          TERM2GENE = m_t2g)
 
+
+# select the hallmark pathways
+pathways_sel_hallmark <- c("HALLMARK_G2M_CHECKPOINT", "HALLMARK_MTORC1_SIGNALING",
+                           "HALLMARK_MYC_TARGETS_V1", "HALLMARK_MYC_TARGETS_V2",
+                           "HALLMARK_E2F_TARGETS")
+
+
 # selection of hallmark pathways
 #hallmark_path <- c("HALLMARK_G2M_CHECKPOINT", "HALLMARK_MTORC1_SIGNALING", "HALLMARK_MYC_TARGETS_V1", "HALLMARK_MYC_TARGETS_V2",  )
-ORA_down_hallmark_FC0.5_FDR5_sel@result = ORA_down_hallmark_FC0.5_FDR5@result[ORA_down_hallmark_FC0.5_FDR5@result$ID %in% pathways_sel,]
+ORA_down_hallmark_FC0.5_FDR5_sel = ORA_down_hallmark_FC0.5_FDR5
+ORA_down_hallmark_FC0.5_FDR5_sel@result = ORA_down_hallmark_FC0.5_FDR5@result[ORA_down_hallmark_FC0.5_FDR5@result$ID %in% pathways_sel_hallmark,]
 
 
 
@@ -353,6 +361,19 @@ barplot_paper_hallmark <- barplot(ORA_down_hallmark_FC0.5_FDR5, showCategory = 1
         legend.text = element_text(size = 14),
         legend.title = element_text(size = 16))
 saveFigures(fileName = "barplot_down_hallmark_pathways_paper", ggplot = barplot_paper_hallmark, 
+            dirPlot = file.path(out_dir_ORA_stringent, "FDR_0.05_FC_0.5/Down"), A4 = T)
+
+
+barplot_paper_hallmark <- barplot(ORA_down_hallmark_FC0.5_FDR5_sel, showCategory = 10) + theme_classic() +
+  aes(y = reorder(Description, Count)) + 
+  scale_fill_gradientn(colors = rev(down_pal)) +
+  ylab("Pathways") + xlab("# genes") + ggtitle("Hallmark pathway\nDown DEG (FDR < 0.05 & logFC < -0.5)") +
+  theme(plot.title = element_text(hjust = 0.2, size = 22),
+        axis.title = element_text(size =  18),
+        axis.text = element_text(size = 16, colour = "black"),
+        legend.text = element_text(size = 14),
+        legend.title = element_text(size = 16))
+saveFigures(fileName = "barplot_down_hallmark_pathways_paper_selected", ggplot = barplot_paper_hallmark, 
             dirPlot = file.path(out_dir_ORA_stringent, "FDR_0.05_FC_0.5/Down"), A4 = T)
 
 
