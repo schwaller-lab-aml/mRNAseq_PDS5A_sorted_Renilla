@@ -474,6 +474,9 @@ contrasts.matrix <- makeContrasts(
   levels = moma
 )
 
+# save the contrast 
+saveRDS(contrasts.matrix, file = "Output/DEA/Rds/contrasts.matrix_v2.rds")
+
 
 ## based on exact test ----------------------------
 
@@ -499,6 +502,9 @@ write_xlsx(list("all" = et_res,
 
 # calculate the fit
 fit <- glmQLFit(dge2, design = moma)
+
+# save the fit 
+saveRDS(fit, file = "Output/DEA/Rds/fit_glmQLFit_v2.rds")
 
 # create the pdf 
 pdf(file.path(out_dir_plot, "DE_analysis_glmQLFit_DEA.pdf"), width = 6, height = 6)
@@ -667,6 +673,10 @@ for(name in names(fits)){
   print(paste0(date(), ": end ORA for ", name))
   
 }   
+
+
+
+
 
 ## perform the GSEA with Camera -------------------------------------------------
 # source https://github.com/Ariwor/RNA-seq-edgeR-CAMERA/blob/master/DEA_edgeR_CAMERA.Rmd

@@ -302,7 +302,6 @@ EnrichmentTerm_Analysis(common = table_DEG[(table_DEG$FDR <= 0.05) & (table_DEG$
                         outputDir = create_dir(path = file.path(out_dir_ORA_stringent, "FDR_0.05_FC_1/Down")), 
                         mart = mart)
 
-
 EnrichmentTerm_Analysis(common = table_DEG[(table_DEG$FDR <= 0.01) & (table_DEG$logFC < 0), "GENEID"], 
                         outputDir = create_dir(path = file.path(out_dir_ORA_stringent, "FDR_0.01/Down")), 
                         mart = mart)
