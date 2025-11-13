@@ -25,6 +25,10 @@ source("Src/DE_functions.R")
 
 # load the sorted RNAseq dataset
 fits_sorted <- readRDS(file = "Output/DEA/Rds/edgeR_fits_results_DEA_2.rds")
+list_RNAseq_sorted_2 <- read_xlsx(path = "/Users/Jonathan/Documents/Jurg_team/Federica/28062024_mRNAseq_sorted_Pds5a_Renilla/mRNAseq_PDS5A_sorted_Renilla/Output/DEA/Pds5avsRenilla/DEGs_Pds5avsRenilla_2.xlsx", sheet = 1) # must use this one
+# check the duplicated row
+dupl <- duplicated(list_RNAseq_sorted_2$GENEID)
+dupl_fits_sorted <- list_RNAseq_sorted_2[dupl,]
 
 # load the unsorted RNAseq dataset
 fits_unsorted <- readRDS(file = "/Users/Jonathan/Documents/Jurg_team/Federica/mRNAseq_Pds5a_Renilla_2023/mRNAseq_PDS5a_experiment/Output/DEA/Result_removedSamples/Rds/edgeR_fits_results_DEA.rds")
@@ -1249,5 +1253,9 @@ for(name in names(fits_sorted)){ # to update here
   
 }
 
-# get the fits_sorted results
-fits_sorted
+
+
+## create the barplot based on GSEA results  ----------------------------------------
+
+# load the result
+Msig_H_GSEA <- read_xlsx(path = "Output/DEA/GSEA2/Pds5avsRenilla_Federica_paper/Pds5avsRenillaGSEA_Msig.xlsx", sheet = 1)

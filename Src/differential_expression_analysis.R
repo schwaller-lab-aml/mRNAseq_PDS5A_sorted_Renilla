@@ -29,7 +29,7 @@ source("Src/DE_functions.R")
 getORA <- function(dge_DEG, tmp_dir, mart, fits){
   
   if(nrow(dge_DEG) > 0){
-    id_dge <- dge_DEG %>% select(GENEID)
+    id_dge <- dge_DEG %>% dplyr::select(GENEID)
     
     # perform the ORA
     EnrichmentTerm_Analysis(common = id_dge$GENEID, outputDir = tmp_dir, mart = mart)

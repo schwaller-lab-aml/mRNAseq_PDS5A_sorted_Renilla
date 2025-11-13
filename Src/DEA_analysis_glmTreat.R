@@ -10,6 +10,7 @@
 library(edgeR)
 library(tidyverse)
 library(writexl)
+library(readxl)
 
 
 ## load the functions -----------------------------------------
@@ -124,6 +125,9 @@ fit_glmQLFit <- readRDS(file = "Output/DEA/Rds/fit_glmQLFit_v2.rds")
 
 # test the glmTreat function
 fit_glmQLFit_TREAT <- glmTreat(glmfit = fit_glmQLFit, contrast = contrasts.matrix)
+
+# save the object in the rds file
+saveRDS(fit_glmQLFit_TREAT, file = "Output/DEA/Rds/fit_glmQLFit_TREAT.rds")
 
 # get the deg tables
 table_DEG_sorted_TREAT_v2 <- as.data.frame(topTags(fit_glmQLFit_TREAT, 
@@ -338,8 +342,7 @@ inter_hoxa9 <- read_excel(path = "External_Data/Slany_paper/Hoxa9/ba025866-suppl
 inter_hoxa9_activated = inter_hoxa9$...1[inter_hoxa9$Hoxa9 < 0]
 inter_hoxa9_repressed = inter_hoxa9$...1[inter_hoxa9$Hoxa9 > 0]
 
-# get all genes in mouse
-mouse_genes <- getMouseGene()
+
 
 # convert to ensemblID
 inter_hoxa9_activated_ensID = unique(mouse_genes$ensembl_gene_id[mouse_genes$external_gene_name %in% inter_hoxa9_activated])
@@ -555,7 +558,7 @@ Dir_custom_DEG <- create_dir(path = "Output/DEA/GSEA_custom_v2_onlyDEG_TREAT") #
 # create the list of genes for GSEA
 rank_val = fit_glmQLFit_TREAT$table$logFC / abs(fit_glmQLFit_TREAT$table$logFC) * -log10(fit_glmQLFit_TREAT$table$PValue)
 id_sort = order(rank_val, decreasing = T) #id_sort = order(fits[[name]]$table$logFC, decreasing = T)
-table_GSEA = fits[[name]]$table[id_sort,]
+table_GSEA = fit_glmQLFit_TREAT$table[id_sort,]
 geneList_GSEA = rank_val[id_sort] # geneList_GSEA = table_GSEA$logFC
 names(geneList_GSEA) = rownames(table_GSEA)
 
@@ -577,7 +580,7 @@ sapply(list_path, function(x)saveGseaPlot2_paper(gseaResult_custom, geneSetID = 
 DEGs_Pds5avsrenilla <- topTags(fit_glmQLFit_TREAT, n = nrow(fit_glmQLFit_TREAT), p.value = 0.05)
 
 # reorder only the selected DEGs
-geneList_GSEA_DEG <- geneList_GSEA[names(geneList_GSEA) %in% fit_glmQLFit_TREAT$table$GENEID]
+geneList_GSEA_DEG <- geneList_GSEA[names(geneList_GSEA) %in% DEGs_Pds5avsrenilla$table$GENEID]
 
 # perform the GSEA analyses only for DEGs for the custom pathways
 getGSEA_custom(custom_pathways = custom_pathways, geneList_GSEA = geneList_GSEA_DEG,
