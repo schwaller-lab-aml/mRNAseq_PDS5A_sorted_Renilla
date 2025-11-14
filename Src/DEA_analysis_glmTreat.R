@@ -42,6 +42,149 @@ getORA <- function(dge_DEG, tmp_dir, mart, fits){
   
 }
 
+######   function to draw the volcanoplot for the paper
+#   dgeobject, DGELRT or dataframe object, contains the Differential expression analysis done by EdgeR
+#   FC, numeric value, indicate a threshold for the FC (NULL by default, and not implemented yet)
+#   FDR, numeric value, threshold to change the color according to the FDR (0.05 by default)
+#   genes, vector of character, genes names (SYMBOL) to display on the volcanoplot (NULL by default, see addGenes parameters)
+#   addGenes, boolean value, indicate if genes must be added (TRUE by default, add significant genes by default)
+#   setAxis, boolean value, indicate if we want to set the FC axis to be symetrical (FALSE by defaults)
+#   nbGenes, numeric value, indicate the number of significant genes to display (NULL by default)
+#   yaxis, numeric values, vector object, must indicate the limit for the y-axis with 2 values (minimal and maximal), NULL by default
+#####
+getVolcanoplot_paper <-  function(dgeobject, FC = 0, FDR= 0.05, genes = NULL,  addGenes = T, setAxis = F, nbGenes = NULL, yaxis = NULL, title = NULL){
+  
+  #### check the parameters
+  
+  # check dgeobject
+  if(class(dgeobject) == "DGELRT"){
+    dge_DEG <- as.data.frame(topTags(dgeobject, n = nrow(dgeobject)))
+  } else if(is.data.frame(dgeobject)){
+    dge_DEG <- dgeobject
+  } else stop("dgeobject is not a dataframe or a DGELRT object (see EdgeR package documentation for more details")
+  
+  # check FDR
+  if(!is.numeric(FDR)) stop("FDR must be numeric")
+  
+  # check genes
+  if(!is.logical(addGenes)) stop("addGenes must be boolean")
+  if(addGenes & (!is.null(genes))){
+    if(is.character(genes)){
+      if(!is.vector(genes)) stop("genes must be a vector")
+    } else stop("genes must contain character")
+  }
+  
+  # check setAxis
+  if(!is.logical(setAxis)) stop("setAxis must be boolean")
+  
+  # check the nbGenes
+  if(addGenes & (!is.null(nbGenes))){
+    if(!is.numeric(nbGenes)) stop("nbGenes must be numeric")
+  }
+  
+  
+  # add the colors
+  dge_DEG$color <- "gray60"
+  dge_DEG$color[(dge_DEG$FDR <= FDR) & (dge_DEG$logFC <= -FC)] <- "darkblue"
+  dge_DEG$color[(dge_DEG$FDR <= FDR) & (dge_DEG$logFC >= FC)] <- "red"
+  
+  
+  # count the DEG
+  list_count_DEG <- list("Up" = nrow(filter(dge_DEG, color == "red")),
+                         "Down" = nrow(filter(dge_DEG, color == "darkblue")))
+  
+  
+  # select genes to display
+  if(addGenes){
+    
+    # select the genes
+    if(is.null(genes)){
+      all_genes <- dge_DEG$SYMBOL[dge_DEG$FDR <= FDR]  
+    }
+    
+    # select genes according to the count
+    if(!is.null(nbGenes)){
+      
+      # select the dataframe according to the FDR
+      tmp_data <- dge_DEG[dge_DEG$FDR <= FDR,]  
+      
+      # select the ordered genes
+      tmp_genes <- tmp_data$SYMBOL[order(tmp_data$FDR)]
+      
+      # remove genes already selected
+      if(!is.null(genes)) tmp_genes <- tmp_genes[!(tmp_genes %in% genes)]
+      
+      # select the genes according to the nbGenes
+      if(nbGenes < length(tmp_genes)){
+        tmp_genes <- head(tmp_genes, n= nbGenes)
+      }
+      
+      # concatenate the genes
+      if(!is.null(genes)){
+        genes <- c(genes, tmp_genes)
+      } else genes <- tmp_genes
+    } else if(is.null(genes)) genes <- all_genes
+  }
+  
+  # get limits to axis
+  val_yaxis <- max(-log10(dge_DEG$FDR))
+  
+  volcano <- ggplot(dge_DEG, aes(x=logFC, y=-log10(FDR), color=color)) + 
+    theme_bw() + geom_point(alpha=0.3, color=dge_DEG$color, size = 3) +
+    geom_hline(yintercept = -log10(FDR)) + 
+    #geom_text(x = min(dge_DEG$logFC), y = val_yaxis, label= paste0("# down = ", list_count_DEG$Down), color = "darkblue", hjust = 0, size = 8, family = "sans") +
+    #geom_text(x = max(dge_DEG$logFC), y = val_yaxis, label= paste0("# up = ", list_count_DEG$Up), color = "red", hjust = 1, size = 8, family = "sans") +
+    annotate(geom = "text", x = min(dge_DEG$logFC), y = val_yaxis, label= paste0("# down = ", list_count_DEG$Down), color = "darkblue", hjust = 0, size = 8, family = "sans") +
+    annotate(geom = "text", x = max(dge_DEG$logFC), y = val_yaxis, label= paste0("# up = ", list_count_DEG$Up), color = "red", hjust = 1, size = 8, family = "sans") +
+    theme(plot.title = element_text(hjust = 0.5, size = 30),
+          axis.title = element_text(size = 22, colour = "black"),
+          axis.text = element_text(size = 20, colour = "black"),
+          panel.grid.minor = element_blank(),
+          panel.grid.major = element_blank(),
+          panel.border = element_rect(colour = "black", linewidth = 1)) +
+    xlab("log2 (FC)") + ylab("-log10 (FDR)")
+  
+  # add genes  
+  if(addGenes){
+    volcano <- volcano +
+      geom_text_repel(data=subset(dge_DEG[dge_DEG$SYMBOL %in% genes,]), 
+                      color="black", aes(label=SYMBOL), size =89) #, min.segment.length = Inf)
+  } 
+  
+  
+  # set the x-axis
+  if(setAxis){
+    
+    # get the max values
+    max_x <- ceiling(max(na.omit(abs(dge_DEG$logFC))))
+    volcano <- volcano + xlim(-max_x, max_x)
+  }
+  #volcano <- volcano + ggtitle(title)
+  
+  # set the y-axis
+  if(!is.null(yaxis)){
+    volcano <- volcano + ylim(yaxis)
+  }
+  
+  # add the title
+  if(!is.null(title)){
+    volcano <- volcano + ggtitle(title)
+  }
+  
+  # add lines according to the FC
+  if(FC != 0){
+    volcano <- volcano + geom_vline(xintercept = FC)
+    volcano <- volcano + geom_vline(xintercept = -FC)
+    
+  } else {
+    volcano <- volcano + geom_vline(xintercept = 0) 
+    
+  }
+  
+  
+  # return the plot
+  return(volcano)
+}
 
 ## load the R objects -----------------------------------------
 
@@ -596,4 +739,16 @@ tmp_dir = paste0(Dir_custom, "_wo_Gm_genes")
 # perform the custom GSEA
 getGSEA_custom(custom_pathways = custom_pathways, geneList_GSEA = geneList_GSEA,
                Dir_custom = tmp_dir, name = name)
+
+
+
+# create the volcanoplot -----------------------------------------
+
+
+# update the volcanoplot
+volc <- getVolcanoplot_paper(fit_glmQLFit_TREAT, genes = c("Hoxa9", "Meis1", "Pds5a", "Pbx3", "KMT2A-MLLT3", "Pds5b"), title = "PDS5A vs Renilla")
+volc <- volc + theme_classic() + theme(plot.title = element_text(hjust = 0.5, size = 30),
+                                       axis.title = element_text(size = 22),
+                                       axis.text = element_text(size = 20))
+saveFigures(fileName = "volcanoplot_final_paper_Pds5avsRenilla_v2_TREAT", ggplot = volc, dirPlot = "Output/DEA/Plot/")
 
