@@ -30,7 +30,7 @@ getORA <- function(dge_DEG, tmp_dir, mart, fits){
     EnrichmentTerm_Analysis(common = id_dge$GENEID, outputDir = tmp_dir, mart = mart)
     
     # find the universe
-    universe <- as.data.frame(topTags(fits[[name]], n = nrow(fits[[name]])))  %>% select(GENEID)
+    universe <- as.data.frame(topTags(fits, n = nrow(fits)))  %>% dplyr::select(GENEID)
     
     # perform the ORA with Universe
     EnrichmentTerm_Analysis(common = id_dge$GENEID, outputDir = file.path(tmp_dir, "With_Universe"), mart = mart, universe = universe$GENEID)
@@ -257,7 +257,8 @@ test <- glmTreat(glmfit = fit_glmQLFit, contrast = contrasts.matrix)
 # get the deg tables
 table_DEG_sorted_TREAT_v2 <- as.data.frame(topTags(test, 
                                                    n = nrow(test)))
-# --> no change
+
+
 
 
 
@@ -269,12 +270,21 @@ fit_glmQLFit <- readRDS(file = "Output/DEA/Rds/fit_glmQLFit_v2.rds")
 # test the glmTreat function
 fit_glmQLFit_TREAT <- glmTreat(glmfit = fit_glmQLFit, contrast = contrasts.matrix)
 
+# test the glmTreat function with cut-off of log2(1.5)
+fit_glmQLFit_TREAT_log2_1.5 <- glmTreat(glmfit = fit_glmQLFit, contrast = contrasts.matrix, lfc = log2(1.5))
+
 # save the object in the rds file
 saveRDS(fit_glmQLFit_TREAT, file = "Output/DEA/Rds/fit_glmQLFit_TREAT.rds")
+saveRDS(fit_glmQLFit_TREAT_log2_1.5, file = "Output/DEA/Rds/fit_glmQLFit_TREAT_log2_1.5.rds")
+
 
 # get the deg tables
 table_DEG_sorted_TREAT_v2 <- as.data.frame(topTags(fit_glmQLFit_TREAT, 
                                                    n = nrow(fit_glmQLFit_TREAT)))
+
+# get the deg tables
+table_DEG_sorted_TREAT_log2FC1.5_v2 <- as.data.frame(topTags(fit_glmQLFit_TREAT_log2_1.5, 
+                                                   n = nrow(fit_glmQLFit_TREAT_log2_1.5)))
 
 ## perform pathway analysis -----------------------------------------
 
@@ -320,54 +330,91 @@ print(paste0(date(), ": end GSEA for fit_glmTreat"))
 
 ### perform the ORA -------------------------------------------------
 
-# create the ORA pathways
-outDir_ORA <- create_dir("Output/DEA/ORA_TREAT")
 
-# set the name
-name = "fit_glmTreat"
+performORA <- function(path, name, FDR = 0.05, logFC = 0, fit_glmQLFit_TREAT){
+  
+  # create the ORA pathways
+  outDir_ORA <- path
+  
+  # print the message
+  print(paste0(date(), ": start ORA for ", name))
+  
+  # create the tmp directory
+  tmp_dir <- create_dir(file.path(outDir_ORA, name))
+  
+  # select the DEG ensembl ID
+  dge_DEG <- as.data.frame(topTags(fit_glmQLFit_TREAT, n = nrow(fit_glmQLFit_TREAT), p.value = FDR))
+  
+  # select the DEG according to the logFC
+  dge_DEG = dge_DEG[abs(dge_DEG$logFC) >= logFC, ]
+  
+  # perform the ORA
+  getORA(dge_DEG = dge_DEG, tmp_dir = tmp_dir, mart = mart, fits = fit_glmQLFit_TREAT)
+  
+  # perform for the Down genes
+  down_dge_DEG <- dge_DEG[dge_DEG$logFC <= -logFC, ]  
+  getORA(dge_DEG = down_dge_DEG, tmp_dir = create_dir(file.path(tmp_dir, "Down")), mart = mart, fits = fit_glmQLFit_TREAT)
+  
+  # perform for the Up genes
+  up_dge_DEG <- dge_DEG[dge_DEG$logFC >= logFC, ]  
+  getORA(dge_DEG = up_dge_DEG, tmp_dir = create_dir(file.path(tmp_dir, "Up")), mart = mart, fits = fit_glmQLFit_TREAT)
+  
+  # remove genes with unknown associated proteins (names starting with Gm)
+  kept_genes <- mouse_genes$ensembl_gene_id[grep(pattern = "^Gm", mouse_genes$external_gene_name, invert = T)]
+  dge_DEG = dge_DEG[dge_DEG$GENEID %in% kept_genes, ]
+  print(kept_genes)
+  
+  # update the tmp_dir
+  tmp_dir = paste0(tmp_dir, "_wo_Gm_genes")
+  
+  # perform the ORA
+  getORA(dge_DEG = dge_DEG, tmp_dir = tmp_dir, mart = mart, fits = fit_glmQLFit_TREAT)
+  
+  # perform for the Down genes
+  down_dge_DEG <- dge_DEG[dge_DEG$logFC <= -logFC, ]  
+  getORA(dge_DEG = down_dge_DEG, tmp_dir = create_dir(file.path(tmp_dir, "Down")), mart = mart, fits = fit_glmQLFit_TREAT)
+  
+  # perform for the Up genes
+  up_dge_DEG <- dge_DEG[dge_DEG$logFC >= logFC, ]  
+  getORA(dge_DEG = up_dge_DEG, tmp_dir = create_dir(file.path(tmp_dir, "Up")), mart = mart, fits = fit_glmQLFit_TREAT)
+  
+  # print the message
+  print(paste0(date(), ": end ORA for ", name))
+  
+}
 
-# print the message
-print(paste0(date(), ": start ORA for ", name))
-  
-# create the tmp directory
-tmp_dir <- create_dir(file.path(outDir_ORA, name))
-  
-# select the DEG ensembl ID
-dge_DEG <- as.data.frame(topTags(fit_glmQLFit_TREAT, n = nrow(fit_glmQLFit_TREAT), p.value = 0.05))
+# perform the ORA for log2FC 0.5 and FDR = 5%
+performORA(path = "Output/DEA/ORA_TREAT", name = "fit_glmTreat", 
+           fit_glmQLFit_TREAT = fit_glmQLFit_TREAT)
 
-# perform the ORA
-getORA(dge_DEG = dge_DEG, tmp_dir = tmp_dir, mart = mart, fits = fit_glmQLFit_TREAT)
-  
-# perform for the Down genes
-down_dge_DEG <- dge_DEG[dge_DEG$logFC < 0, ]  
-getORA(dge_DEG = down_dge_DEG, tmp_dir = create_dir(file.path(tmp_dir, "Down")), mart = mart, fits = fit_glmQLFit_TREAT)
-  
-# perform for the Up genes
-up_dge_DEG <- dge_DEG[dge_DEG$logFC > 0, ]  
-getORA(dge_DEG = up_dge_DEG, tmp_dir = create_dir(file.path(tmp_dir, "Up")), mart = mart, fits = fit_glmQLFit_TREAT)
-  
-# issue there
-# remove genes with unknown associated proteins (names starting with Gm)
-kept_genes <- mouse_genes$ensembl_gene_id[grep(pattern = "^Gm", mouse_genes$external_gene_name, invert = T)]
-dge_DEG = dge_DEG[dge_DEG$GENEID %in% kept_genes, ]
-  
-# update the tmp_dir
-tmp_dir = paste0(tmp_dir, "_wo_Gm_genes")
-  
-# perform the ORA
-getORA(dge_DEG = dge_DEG, tmp_dir = tmp_dir, mart = mart)
-  
-# perform for the Down genes
-down_dge_DEG <- dge_DEG[dge_DEG$logFC < 0, ]  
-getORA(dge_DEG = down_dge_DEG, tmp_dir = create_dir(file.path(tmp_dir, "Down")), mart = mart, fits = fit_glmQLFit_TREAT)
-  
-# perform for the Up genes
-up_dge_DEG <- dge_DEG[dge_DEG$logFC > 0, ]  
-getORA(dge_DEG = up_dge_DEG, tmp_dir = create_dir(file.path(tmp_dir, "Up")), mart = mart, fits = fit_glmQLFit_TREAT)
-  
-# print the message
-print(paste0(date(), ": end ORA for ", name))
-  
+
+# perform the ORA for log2FC 0.5 and FDR = 5%
+performORA(path = "Output/DEA/ORA_TREAT_FC0.5_FDR0.05", name = "fit_glmTreat", 
+           FDR = 0.05, logFC = 0.5, fit_glmQLFit_TREAT = fit_glmQLFit_TREAT)
+
+# perform the ORA for FDR = 1%
+performORA(path = "Output/DEA/ORA_TREAT_FDR0.01", name = "fit_glmTreat", 
+           FDR = 0.01, fit_glmQLFit_TREAT = fit_glmQLFit_TREAT)
+
+# perform the ORA for FDR = 1%
+performORA(path = "Output/DEA/ORA_TREAT_FC0.5_FDR0.01", name = "fit_glmTreat", 
+           FDR = 0.01, logFC = 0.5, fit_glmQLFit_TREAT = fit_glmQLFit_TREAT)
+
+# perform the ORA for log2FC 0.5 and FDR = 5%
+performORA(path = "Output/DEA/ORA_TREAT_logFC1.5_FDR0.05", name = "fit_glmTreat", 
+           FDR = 0.05, logFC = log2(1.5), fit_glmQLFit_TREAT = fit_glmQLFit_TREAT)
+
+# perform the ORA for log2FC 0.5 and FDR = 1%
+performORA(path = "Output/DEA/ORA_TREAT_logFC1.5_FDR0.01", name = "fit_glmTreat", 
+           FDR = 0.01, logFC = log2(1.5), fit_glmQLFit_TREAT = fit_glmQLFit_TREAT)
+
+
+# perform the ORA for log2FC 1.5 in TREAT
+performORA(path = "Output/DEA/ORA_TREAT_lfc_log2FC1.5", name = "fit_glmTreat_log2_1.5", 
+           fit_glmQLFit_TREAT = fit_glmQLFit_TREAT_log2_1.5)
+
+
+
 
 
 
@@ -751,4 +798,24 @@ volc <- volc + theme_classic() + theme(plot.title = element_text(hjust = 0.5, si
                                        axis.title = element_text(size = 22),
                                        axis.text = element_text(size = 20))
 saveFigures(fileName = "volcanoplot_final_paper_Pds5avsRenilla_v2_TREAT", ggplot = volc, dirPlot = "Output/DEA/Plot/")
+
+
+# update the volcanoplot
+volc <- getVolcanoplot_paper(fit_glmQLFit_TREAT, genes = c("Hoxa9", "Meis1", "Pds5a", "Flt3", "KMT2A-MLLT3", "Myc", "Itgam"),
+                             title = "PDS5A vs Renilla", FDR = 0.01)
+volc <- volc + theme_classic() + theme(plot.title = element_text(hjust = 0.5, size = 30),
+                                       axis.title = element_text(size = 22),
+                                       axis.text = element_text(size = 20))
+saveFigures(fileName = "volcanoplot_final_paper_Pds5avsRenilla_v2_TREAT_FDR0.01", ggplot = volc, dirPlot = "Output/DEA/Plot/")
+
+
+
+
+# update the volcanoplot
+volc <- getVolcanoplot_paper(fit_glmQLFit_TREAT_log2_1.5, genes = c("Hoxa9", "Meis1", "Pds5a", "Pbx3", "KMT2A-MLLT3", "Pds5b"), title = "PDS5A vs Renilla")
+volc <- volc + theme_classic() + theme(plot.title = element_text(hjust = 0.5, size = 30),
+                                       axis.title = element_text(size = 22),
+                                       axis.text = element_text(size = 20))
+saveFigures(fileName = "volcanoplot_final_paper_Pds5avsRenilla_v2_TREAT_log2FC1.5", ggplot = volc, dirPlot = "Output/DEA/Plot/")
+
 
