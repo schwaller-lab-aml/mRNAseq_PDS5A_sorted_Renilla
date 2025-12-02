@@ -231,7 +231,7 @@ EnrichmentTerm_Analysis(common = table_DEG[(table_DEG$FDR <= 0.01) & (table_DEG$
 
 # create a barplot figure
 # perform ORA with enrichGO
-ORA_up_BP_FC0.5_FDR5 <- enrichGO(table_DEG[(table_DEG$FDR <= 0.05) & (table_DEG$logFC > 0.5), "ENTREZID"], 
+ORA_up_BP_FC0.5_FDR5 <- enrichGO(table_DEG[(table_DEG$FDR <= 0.05) & (table_DEG$logFC >= 0.5), "ENTREZID"], 
                                    OrgDb = org.Mm.eg.db, ont = "BP", readable = T)
 ORA_up_BP_FDR1 <- enrichGO(table_DEG[(table_DEG$FDR <= 0.01) & (table_DEG$logFC > 0), "ENTREZID"], 
                              OrgDb = org.Mm.eg.db, ont = "BP", readable = T)
@@ -253,6 +253,28 @@ barplot_paper <- barplot(ORA_up_BP_FC0.5_FDR5, showCategory = 10) + theme_classi
         legend.title = element_text(size = 16))
 saveFigures(fileName = "barplot_up_top_pathways", ggplot = barplot_paper, 
             dirPlot = file.path(out_dir_ORA_stringent, "FDR_0.05_FC_0.5/Up"), A4 = T)
+
+# select top 10 pathway
+ORA_up_BP_FC0.5_FDR5_top <- ORA_up_BP_FC0.5_FDR5@result[1:10,]
+barplot_paper <- ggplot(ORA_up_BP_FC0.5_FDR5_top) + theme_classic() +
+  geom_col(position = "dodge") +
+  aes(y = reorder(Description, FoldEnrichment), x = FoldEnrichment, fill = p.adjust) + 
+  scale_fill_gradientn(colors = rev(up_pal)) +
+  ylab("Pathways") + xlab("Fold Enrichment") + ggtitle("top enrichment pathway\nUp DEG (FDR < 0.05 & logFC > 0.5)") +
+  theme(plot.title = element_text(hjust = 0.2, size = 22),
+        axis.title = element_text(size =  18),
+        axis.text = element_text(size = 16, colour = "black"),
+        legend.text = element_text(size = 14),
+        legend.title = element_text(size = 16))
+
+
+saveFigures(fileName = "barplot_up_top_pathways_v2", ggplot = barplot_paper, 
+            dirPlot = file.path(out_dir_ORA_stringent, "FDR_0.05_FC_0.5/Up"), A4 = T)
+
+
+#barplot_paper <- barplot(ORA_up_BP_FC0.5_FDR5, showCategory = 10) + theme_classic()
+
+barplot_paper
 
 
 # write the table in the excel file
@@ -313,7 +335,7 @@ EnrichmentTerm_Analysis(common = table_DEG[(table_DEG$FDR <= 0.01) & (table_DEG$
 
 # create a barplot figure
 # perform ORA with enrichGO
-ORA_down_BP_FC0.5_FDR5 <- enrichGO(table_DEG[(table_DEG$FDR <= 0.05) & (table_DEG$logFC < -0.5), "ENTREZID"], 
+ORA_down_BP_FC0.5_FDR5 <- enrichGO(table_DEG[(table_DEG$FDR <= 0.05) & (table_DEG$logFC <= -0.5), "ENTREZID"], 
                                    OrgDb = org.Mm.eg.db, ont = "BP", readable = T)
 ORA_down_BP_FDR1 <- enrichGO(table_DEG[(table_DEG$FDR <= 0.01) & (table_DEG$logFC < 0), "ENTREZID"], 
                                    OrgDb = org.Mm.eg.db, ont = "BP", readable = T)
@@ -404,6 +426,27 @@ barplot_paper <- barplot(ORA_down_BP_FC0.5_FDR5, showCategory = 10) + theme_clas
         legend.title = element_text(size = 16))
 saveFigures(fileName = "barplot_down_top_pathways", ggplot = barplot_paper, 
             dirPlot = file.path(out_dir_ORA_stringent, "FDR_0.05_FC_0.5/Down"), A4 = T)
+
+
+# select only the top 10
+ORA_down_BP_FC0.5_FDR5_top10 <- ORA_down_BP_FC0.5_FDR5[1:10,]
+
+barplot_paper <- ggplot(ORA_down_BP_FC0.5_FDR5_top10) + theme_classic() +
+  geom_col(position = "dodge") +
+  aes(y = reorder(Description, FoldEnrichment), x = FoldEnrichment, fill = p.adjust) + 
+  scale_fill_gradientn(colors = rev(down_pal)) +
+  ylab("Pathways") + xlab("Fold Enrichment") + ggtitle("top enrichment pathway\nDown DEG (FDR < 0.05 & logFC > 0.5)") +
+  theme(plot.title = element_text(hjust = 0.2, size = 22),
+        axis.title = element_text(size =  18),
+        axis.text = element_text(size = 16, colour = "black"),
+        legend.text = element_text(size = 14),
+        legend.title = element_text(size = 16))
+
+
+saveFigures(fileName = "barplot_dowm_top_pathways_v2", ggplot = barplot_paper, 
+            dirPlot = file.path(out_dir_ORA_stringent, "FDR_0.05_FC_0.5/Down"), A4 = T)
+
+
 
 
 # write the table in the excel file
