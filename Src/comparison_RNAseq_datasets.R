@@ -1255,7 +1255,127 @@ for(name in names(fits_sorted)){ # to update here
 
 
 
-## create the barplot based on GSEA results  ----------------------------------------
+## create the dotplot based on GSEA results  ----------------------------------------
 
 # load the result
 Msig_H_GSEA <- read_xlsx(path = "Output/DEA/GSEA2/Pds5avsRenilla_Federica_paper/Pds5avsRenillaGSEA_Msig.xlsx", sheet = 1)
+
+
+# redo the dotplot
+fits_sorted <- readRDS(file = "Output/DEA/Rds/edgeR_fits_results_DEA_2.rds")
+
+# perform the Msig analysis
+GSEA_hallmark_v1(fit = fits_sorted$Pds5avsRenilla, path = dir_GSEA_paper, 
+                 filename =  paste0(name, "GSEA_Msig.xlsx"), list_dbs = list_dbs, name)
+
+FC <- getGeneListforGSEA(fit = fits_sorted$Pds5avsRenilla)  
+
+# calculate the total size for all geneSets
+list_total_genes <- NULL
+for(name in list_dbs){
+  
+  # count the total number of genes
+  dt_total <- data.frame("pathways" = names(get(name)), 
+                         "total" = unlist(lapply(get(name), length)))
+  
+  # write the name
+  list_total_genes <- c(list_total_genes, list(dt_total))
+  
+}
+names(list_total_genes) = list_dbs
+
+# select the db
+db = "Mm.H"
+
+
+# run the fGSEA
+fGSEA_Res <- fgsea(get(db), FC)
+
+# select the significant GSEA
+fGSEA_Res <- as_tibble(fGSEA_Res)
+fGSEA_Res = dplyr::arrange(fGSEA_Res, pval) %>% filter(padj <= 0.05)
+
+# merge with the list
+tmp_total <- list_total_genes[[db]]
+fGSEA_Res <- merge(x = fGSEA_Res, 
+                   y = tmp_total, 
+                   by.x = "pathway", 
+                   by.y = "pathways")
+
+
+# create the custom dotplot function for the Federica's paper
+# function to create the dotplot from fGSEA result based on code from enrichplot::dotplot
+# dt, dataframe object, datafrome coming from the fgsea function after addition of total column
+# return the ggplot object named dotplot containing the figure
+dotplot_GSEAMsig_custom <- function(dt){
+  
+  # conveert to tibble object
+  dt <- as_tibble(dt)
+  
+  # calculate the Generatio
+  dt$GeneRatio <- dt$size / dt$total
+  
+  # reordder the data
+  if(nrow(dt) < 11){
+    dt <- arrange(dt, padj) %>% arrange(desc(GeneRatio))
+  } else {
+    dt <- arrange(dt, padj) %>% slice(1:10) %>% arrange(desc(GeneRatio))
+  }
+  
+  # reorder the pathways
+  idx <- order(dt$GeneRatio, decreasing = T)
+  dt$pathway <- factor(dt$pathway, levels = rev(unique(dt$pathway[idx])))
+  
+  # create hte figure
+  dotplot <- ggplot(dt, aes(x = GeneRatio, y = pathway, color = padj, size = size)) + 
+    geom_point() +
+    #scale_color_continuous(low="red", high="blue",
+     #                      guide=guide_colorbar(reverse=TRUE)) +
+    scale_color_viridis(option = "D", direction = -1)+
+    ylab(NULL) +
+    scale_size(range=c(3, 8)) +
+    guides(size  = guide_legend(order = 1),
+           color = guide_colorbar(order = 2)) +
+    theme_bw()
+  
+  # return the dotplot
+  return(dotplot)
+  
+}
+
+# create the dotplot
+custom_dotplot <- dotplot_GSEAMsig_custom(dt = fGSEA_Res)
+custom_dotplot
+
+# save the figure
+saveFigures(fileName = "GSEA_MSIG-H_dotplot_paper", ggplot = custom_dotplot,
+            dirPlot = "Output/DEA/GSEA2/Pds5avsRenilla_Federica_paper/")
+
+# save the result in excel file
+write_xlsx(fGSEA_Res, path = "Output/DEA/GSEA2/Pds5avsRenilla_Federica_paper/GSEA_MSIG-H_paper.xlsx")
+
+
+
+m_df <- msigdbr(species = "Mus musculus", db_species = "MM")
+
+H_t2g <- m_df |>
+  dplyr::filter(gs_collection == "MH") |>
+  dplyr::select(gs_name, ncbi_gene)
+head(H_t2g)
+
+em <- GSEA(FC, TERM2GENE = H_t2g)
+
+dotplot(em, showCategory = 10)
+
+
+# save the corresponding gseaplot
+saveFigures(fileName = paste0("GSEA_MSIG-", db, "_dotplot"), 
+            ggplot = dotplot_GSEAMsig(dt = fGSEA_Res), 
+            dirPlot = path, A4 = T)
+
+
+
+# perform calculation
+table_DEG <- topTags(fits_sorted$Pds5avsRenilla, n = nrow(fits_sorted$Pds5avsRenilla), p.value = 0.05)
+table_DEG <- as.data.frame(table_DEG)
+table_DEG_count <- table_DEG %>% dplyr::filter(abs(logFC) > 0.5)

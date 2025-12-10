@@ -669,8 +669,8 @@ getVolcanoplot <-  function(dgeobject, FC = 0, FDR= 0.05, genes = NULL,  addGene
   
   # add the colors
   dge_DEG$color <- "gray60"
-  dge_DEG$color[(dge_DEG$FDR <= FDR) & (dge_DEG$logFC <= FC)] <- "darkblue"
-  dge_DEG$color[(dge_DEG$FDR <= FDR) & (dge_DEG$logFC >= -FC)] <- "red"
+  dge_DEG$color[(dge_DEG$FDR <= FDR) & (dge_DEG$logFC <= -FC)] <- "darkblue"
+  dge_DEG$color[(dge_DEG$FDR <= FDR) & (dge_DEG$logFC >= FC)] <- "red"
   
   
   # count the DEG
