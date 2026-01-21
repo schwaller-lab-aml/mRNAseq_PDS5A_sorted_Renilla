@@ -1895,3 +1895,78 @@ pathview(gene.data = geneList2, pathway.id = "04216", species = "ko", limit = li
 # create the pathway plot for the necroptose
 pathview(gene.data = geneList2, pathway.id = "04217", species = "ko", limit = list(gene=round(max(abs(geneList2))), cpd=1),
          gene.idtype = "KEGG", kegg.dir = outDir_Pathview)
+
+
+
+## create the GSEAplot2 -----------------------------
+
+# create the custom pathway for the pathways exploration
+# load the hallmark myc target list
+KEGG_cell_cycle_mmEnsID <- mouse_genes$ensembl_gene_id[mouse_genes$entrezgene_id %in% Mm.c2$KEGG_CELL_CYCLE]
+KEGG_apoptosis_mmEnsID <- mouse_genes$ensembl_gene_id[mouse_genes$entrezgene_id %in% Mm.c2$KEGG_APOPTOSIS]
+REACTOME_cell_cycle_mmEnsID <- mouse_genes$ensembl_gene_id[mouse_genes$entrezgene_id %in% Mm.c2$REACTOME_CELL_CYCLE]
+REACTOME_cell_cycle_mitotic_mmEnsID <- mouse_genes$ensembl_gene_id[mouse_genes$entrezgene_id %in% Mm.c2$REACTOME_CELL_CYCLE_MITOTIC]
+REACTOME_cell_cycle_checkpoints_mmEnsID <- mouse_genes$ensembl_gene_id[mouse_genes$entrezgene_id %in% Mm.c2$REACTOME_CELL_CYCLE_CHECKPOINTS]
+
+
+# create the custom pathways
+custom_pathways_cycle <- list("KEGG cell cycle" = KEGG_cell_cycle_mmEnsID,
+                        "KEGG apoptosis" = KEGG_apoptosis_mmEnsID,
+                        "REACTOME cell cycle" = REACTOME_cell_cycle_mmEnsID,
+                        "REACTOME cell cycle mitotic" = REACTOME_cell_cycle_mitotic_mmEnsID,
+                        "REACTOME cell cycle checkpoints" = REACTOME_cell_cycle_checkpoints_mmEnsID
+)
+custom_pathways_cycle_entrez <- list("KEGG cell cycle" = Mm.c2$KEGG_CELL_CYCLE,
+                              "KEGG apoptosis" = Mm.c2$KEGG_APOPTOSIS,
+                              "REACTOME cell cycle" = Mm.c2$REACTOME_CELL_CYCLE,
+                              "REACTOME cell cycle mitotic" = Mm.c2$REACTOME_CELL_CYCLE_MITOTIC,
+                              "REACTOME cell cycle checkpoints" = Mm.c2$REACTOME_CELL_CYCLE_CHECKPOINTS
+)
+
+
+# create the output directory for the analysis with pathview
+outDir_Pathview <- create_dir(path = "Output/DEA/GSEA_Pathway_cellCycle")
+
+# get the name 
+name = "Pds5avsRenilla"
+
+# create the list of genes for GSEA
+rank_val = fits$Pds5avsRenilla$table$logFC / abs(fits$Pds5avsRenilla$table$logFC) * -log10(fits$Pds5avsRenilla$table$PValue)
+id_sort = order(rank_val, decreasing = T) #id_sort = order(fits[[name]]$table$logFC, decreasing = T)
+table_GSEA = fits[[name]]$table[id_sort,]
+# add entrezId
+#table_GSEA = fits[[name]]$table
+#table_GSEA$EntrezId = fits[[name]]$genes$ENTREZID
+geneList_GSEA = rank_val[id_sort] # geneList_GSEA = table_GSEA$logFC
+names(geneList_GSEA) = rownames(table_GSEA)
+
+
+# stack list to data.frame
+custom_pathways_cycle_stacked <- stack(custom_pathways_cycle)
+custom_pathways_cycle_stacked <- data.frame("gs_name" = custom_pathways_cycle_stacked$ind,
+                                   "ncbi_gene" = custom_pathways_cycle_stacked$values)
+
+# perform the GSEA
+GSEA_custom_pathways_cycle <- GSEA(geneList_GSEA, TERM2GENE = custom_pathways_cycle_stacked)
+
+
+# create the figures
+for(pathway in unique(custom_pathways_cycle_stacked$gs_name)){
+  
+  # print message
+  print(paste0(date(), "; do the gseaplot2 for the pathway: ", pathway))
+
+  # define the filename
+  filename <- gsub(pattern = " ", replacement = "_", pathway)
+  filename = paste0("GSEA_", filename, "_", name)
+
+  # create the gseaplot
+  gseaplot_fig <- gseaplot2(GSEA_custom_pathways_cycle, 
+                            geneSetID = pathway, title = pathway)
+  
+  # save the figure in files
+  saveFigures(fileName = paste0("gseaplot2_", filename), ggplot = gseaplot_fig, 
+              dirPlot = outDir_Pathview, A4 = T)
+  
+}
+
