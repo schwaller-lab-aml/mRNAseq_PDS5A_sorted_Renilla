@@ -1907,6 +1907,19 @@ KEGG_apoptosis_mmEnsID <- mouse_genes$ensembl_gene_id[mouse_genes$entrezgene_id 
 REACTOME_cell_cycle_mmEnsID <- mouse_genes$ensembl_gene_id[mouse_genes$entrezgene_id %in% Mm.c2$REACTOME_CELL_CYCLE]
 REACTOME_cell_cycle_mitotic_mmEnsID <- mouse_genes$ensembl_gene_id[mouse_genes$entrezgene_id %in% Mm.c2$REACTOME_CELL_CYCLE_MITOTIC]
 REACTOME_cell_cycle_checkpoints_mmEnsID <- mouse_genes$ensembl_gene_id[mouse_genes$entrezgene_id %in% Mm.c2$REACTOME_CELL_CYCLE_CHECKPOINTS]
+REACTOME_G2_M_DNA_damage_checkpoint_mmEnsID <- mouse_genes$ensembl_gene_id[mouse_genes$entrezgene_id %in% Mm.c2$REACTOME_G2_M_DNA_DAMAGE_CHECKPOINT]
+AMUNDSON_DNA_DAMAGE_RESPONSE_TP53_mmEnsID <- mouse_genes$ensembl_gene_id[mouse_genes$entrezgene_id %in% Mm.c2$AMUNDSON_DNA_DAMAGE_RESPONSE_TP53]
+KYNG_DNA_DAMAGE_DN_mmEnsID <- mouse_genes$ensembl_gene_id[mouse_genes$entrezgene_id %in% Mm.c2$KYNG_DNA_DAMAGE_DN]
+HALLMARK_DNA_REPAIR_mmEnsID <- mouse_genes$ensembl_gene_id[mouse_genes$entrezgene_id %in% Mm.H$HALLMARK_DNA_REPAIR]
+GO_CELLULAR_RESPONSE_TO_DNA_DAMAGE_STIMULUS_mmEnsID <- mouse_genes$ensembl_gene_id[mouse_genes$entrezgene_id %in% Mm.c5$GO_CELLULAR_RESPONSE_TO_DNA_DAMAGE_STIMULUS]
+GO_DNA_DAMAGE_RESPONSE_DETECTION_OF_DNA_DAMAGE_mmEnsID <- mouse_genes$ensembl_gene_id[mouse_genes$entrezgene_id %in% Mm.c5$GO_DNA_DAMAGE_RESPONSE_DETECTION_OF_DNA_DAMAGE]
+GO_INTRA_S_DNA_DAMAGE_CHECKPOINT_mmEnsID <- mouse_genes$ensembl_gene_id[mouse_genes$entrezgene_id %in% Mm.c5$GO_INTRA_S_DNA_DAMAGE_CHECKPOINT]
+GO_DAMAGED_DNA_BINDING_mmEnsID <- mouse_genes$ensembl_gene_id[mouse_genes$entrezgene_id %in% Mm.c5$GO_DAMAGED_DNA_BINDING]
+GO_REGULATION_OF_RESPONSE_TO_DNA_DAMAGE_STIMULUS_mmEnsID <- mouse_genes$ensembl_gene_id[mouse_genes$entrezgene_id %in% Mm.c5$GO_REGULATION_OF_RESPONSE_TO_DNA_DAMAGE_STIMULUS]
+GO_MITOTIC_G2_DNA_DAMAGE_CHECKPOINT_mmEnsID <- mouse_genes$ensembl_gene_id[mouse_genes$entrezgene_id %in% Mm.c5$GO_MITOTIC_G2_DNA_DAMAGE_CHECKPOINT]
+GO_POSITIVE_REGULATION_OF_RESPONSE_TO_DNA_DAMAGE_STIMULUS_mmEnsID <- mouse_genes$ensembl_gene_id[mouse_genes$entrezgene_id %in% Mm.c5$GO_POSITIVE_REGULATION_OF_RESPONSE_TO_DNA_DAMAGE_STIMULUS]
+GO_G2_DNA_DAMAGE_CHECKPOINT_mmEnsID <- mouse_genes$ensembl_gene_id[mouse_genes$entrezgene_id %in% Mm.c5$GO_G2_DNA_DAMAGE_CHECKPOINT]
+
 
 
 # create the custom pathways
@@ -1914,7 +1927,18 @@ custom_pathways_cycle <- list("KEGG cell cycle" = KEGG_cell_cycle_mmEnsID,
                         "KEGG apoptosis" = KEGG_apoptosis_mmEnsID,
                         "REACTOME cell cycle" = REACTOME_cell_cycle_mmEnsID,
                         "REACTOME cell cycle mitotic" = REACTOME_cell_cycle_mitotic_mmEnsID,
-                        "REACTOME cell cycle checkpoints" = REACTOME_cell_cycle_checkpoints_mmEnsID
+                        "REACTOME cell cycle checkpoints" = REACTOME_cell_cycle_checkpoints_mmEnsID,
+                        "Amundson DNA damage response TP53" = AMUNDSON_DNA_DAMAGE_RESPONSE_TP53_mmEnsID,
+                        "KYNG DNA damage Dn" = KYNG_DNA_DAMAGE_DN_mmEnsID,
+                        "hallmark DNA repair" = HALLMARK_DNA_REPAIR_mmEnsID,
+                        "GO cellular response to DNA damage stimulus" = GO_CELLULAR_RESPONSE_TO_DNA_DAMAGE_STIMULUS_mmEnsID,
+                        "GO DNA damage response detection of DNA damage" = GO_DNA_DAMAGE_RESPONSE_DETECTION_OF_DNA_DAMAGE_mmEnsID,
+                        "GO intra S DNA damage checkpoint" = GO_INTRA_S_DNA_DAMAGE_CHECKPOINT_mmEnsID,
+                        "GO damaged DNA binding" = GO_DAMAGED_DNA_BINDING_mmEnsID,
+                        "GO regulation of response to DNA damage stimulus" = GO_REGULATION_OF_RESPONSE_TO_DNA_DAMAGE_STIMULUS_mmEnsID,
+                        "GO mitotic G2 DNA damage checkpoint" = GO_MITOTIC_G2_DNA_DAMAGE_CHECKPOINT_mmEnsID,
+                        "GO positive regulation of response to DNA damage stimulus" = GO_POSITIVE_REGULATION_OF_RESPONSE_TO_DNA_DAMAGE_STIMULUS_mmEnsID,
+                        "GO G2 DNA damage checkpoint" = GO_G2_DNA_DAMAGE_CHECKPOINT_mmEnsID
 )
 custom_pathways_cycle_entrez <- list("KEGG cell cycle" = Mm.c2$KEGG_CELL_CYCLE,
                               "KEGG apoptosis" = Mm.c2$KEGG_APOPTOSIS,
