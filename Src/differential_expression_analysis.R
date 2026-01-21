@@ -19,6 +19,8 @@ library(RColorBrewer)
 library(ggVennDiagram)
 library(ggrepel)
 library(openxlsx)
+library(pathview)
+library(MetaboSignal)
 
 
 
@@ -1834,3 +1836,62 @@ colnames(counts_RNAseq)[1:2] = c("genes", "external_gene_name")
 # write in text files
 write.table(counts_RNAseq, file = "Output/counts_RNAseq_mm10_HA_sgPds5a.txt", 
             quote = F, sep = "\t", row.names = F)
+
+
+
+# analyze pathways involved in cell cycle and DNA reparation from KEGG -----------------------------
+# source of code come from differential_expression_analysis.R file in RNA-seq_TPO-Evi1High_HE_2022 git repository
+# lines 1886-1904
+# original source from clusterprofiler webpage (https://yulab-smu.top/biomedical-knowledge-mining-book/022-kegg.html)
+
+
+# select gene list for Pds5a vs Renilla
+geneList <- getGeneListforGSEA(fits$Pds5avsRenilla)
+
+# select the list of DEGs
+list_DEG_pathview <- as.data.frame(topTags(fits$Pds5avsRenilla,
+                                           n = nrow(fits$Pds5avsRenilla))) %>% dplyr::filter(FDR <= 0.05)
+
+# convert the gene id
+geneList_convert <- as.data.frame(MS_convertGene(names(geneList), organism_code = "mmu", organism_name = "mouse", orthology = T, output = "matrix"))
+
+# keep only DEG
+geneList_convert_DEG <- geneList_convert[geneList_convert$entrez_ID %in% list_DEG_pathview$ENTREZID, ]
+
+# select only the genes identified by MS_convertGene
+geneList2 = geneList[geneList_convert_DEG$entrez_ID]
+names(geneList2) = geneList_convert_DEG$KEGG_ID
+
+
+
+# create the output directory for the analysis with pathview
+outDir_Pathview <- create_dir(path = "Output/DEA/Pathview")
+
+# create the pathway plot for the cell cycle
+pathview(gene.data = geneList2, pathway.id = "04110", species = "ko", limit = list(gene=round(max(abs(geneList2))), cpd=1),
+         gene.idtype = "KEGG", kegg.dir = outDir_Pathview)
+
+# create the pathway plot for the DNA replication
+pathview(gene.data = geneList2, pathway.id = "03030", species = "ko", limit = list(gene=round(max(abs(geneList2))), cpd=1),
+         gene.idtype = "KEGG", kegg.dir = outDir_Pathview)
+
+# create the pathway plot for the p53 signialinbg pathway
+pathview(gene.data = geneList2, pathway.id = "04115", species = "ko", limit = list(gene=round(max(abs(geneList2))), cpd=1),
+         gene.idtype = "KEGG", kegg.dir = outDir_Pathview)
+
+# create the pathway plot for the AML
+pathview(gene.data = geneList2, pathway.id = "05221", species = "ko", limit = list(gene=round(max(abs(geneList2))), cpd=1),
+         gene.idtype = "KEGG", kegg.dir = outDir_Pathview)
+
+
+# create the pathway plot for the apoptose
+pathview(gene.data = geneList2, pathway.id = "04210", species = "ko", limit = list(gene=round(max(abs(geneList2))), cpd=1),
+         gene.idtype = "KEGG", kegg.dir = outDir_Pathview)
+
+# create the pathway plot for the ferroptose
+pathview(gene.data = geneList2, pathway.id = "04216", species = "ko", limit = list(gene=round(max(abs(geneList2))), cpd=1),
+         gene.idtype = "KEGG", kegg.dir = outDir_Pathview)
+
+# create the pathway plot for the necroptose
+pathview(gene.data = geneList2, pathway.id = "04217", species = "ko", limit = list(gene=round(max(abs(geneList2))), cpd=1),
+         gene.idtype = "KEGG", kegg.dir = outDir_Pathview)
