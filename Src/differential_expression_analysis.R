@@ -976,6 +976,18 @@ BM_MSC_iBRD4_up <- BM_MSC_iBRD4 %>% filter(adj.P.Val <= 0.05 & logFC < 0) %>% se
 BM_MSC_iBRD4_up_mmEnsID <- ortho$mmusculus_homolog_ensembl_gene[ortho$external_gene_name %in% BM_MSC_iBRD4_up$Gene.symbol]
 
 
+# add the list of target gene from Ferraro's poster
+Ferraro_MYC_target <- read_xlsx(path = "External_Data/Ferraro_poster_2026/SF-9-Mouse_Human_MYC_AML_signature.xlsx", sheet = 1, col_names = T)
+Ferraro_MYC_target_human <- Ferraro_MYC_target$Human
+Ferraro_MYC_target_human = sapply(Ferraro_MYC_target_human, function(x) strsplit(x, split = " (", fixed = T)[[1]][1])
+Ferraro_MYC_target_human = na.omit(Ferraro_MYC_target_human)
+Ferraro_MYC_target_human = as.vector(Ferraro_MYC_target_human)
+
+# convert to ensID genes
+Ferraro_MYC_target_human_ensID <- unique(ortho$mmusculus_homolog_ensembl_gene[toupper(ortho$mmusculus_homolog_associated_gene_name) %in% toupper(unique(Ferraro_MYC_target_human))])
+
+
+
 # create the custom pathways
 custom_pathways <- list("Slany Hoxa9 activated" = hoxa9_activated_ensID,
                         "Slany Hoxa9 repressed" = hoxa9_repressed_ensID,
@@ -1030,7 +1042,8 @@ custom_pathways <- list("Slany Hoxa9 activated" = hoxa9_activated_ensID,
                         "primAML iBRD4 down" = primAML_iBRD4_down_mmEnsID,
                         "primAML iBRD4 up" = primAML_iBRD4_up_mmEnsID,
                         "BM-MSC iBRD4 down" = BM_MSC_iBRD4_down_mmEnsID,
-                        "BM-MSC iBRD4 up" = BM_MSC_iBRD4_up_mmEnsID
+                        "BM-MSC iBRD4 up" = BM_MSC_iBRD4_up_mmEnsID,
+                        "Ferraro MYC" = Ferraro_MYC_target_human_ensID
 )
 
 
@@ -1057,8 +1070,11 @@ saveRDS(fgsea_result, file = file.path(Dir_custom, "fgsea_result.rds"))
 # create customized plot for the Federica's paper
 gseaResult_custom <- getGSEAResult(fgseaRes = fgsea_result)
 list_path <- c("Slany Meis1 induced", "Slany Hoxa9 repressed", 
-               "Slany Meis1 repressed", "Slany Hoxa9 activated")
-sapply(list_path, function(x)saveGseaPlot2_paper(gseaResult_custom, geneSetID = x, Dir_custom = Dir_custom))
+               "Slany Meis1 repressed", "Slany Hoxa9 activated", "Ferraro MYC")
+sapply(list_path, function(x)saveGseaPlot2_paper(gseaResult_custom, geneSetID = x, Dir_custom = create_dir(path = "Tmp")))
+
+
+
 
 
 # select DEGs
